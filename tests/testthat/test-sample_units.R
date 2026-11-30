@@ -11,7 +11,7 @@ units_data <- function() {
     Area_seabed_m2 = c(5, 5, 5, 5, 5, 5, 5),
     Substratum = c(rep("sand", 6), "hard")
   )
-  select_stratum(read_counts(counts, metadata), "sand")
+  select_stratum(read_counts(counts, metadata), "sand", by = "Substratum")
 }
 
 test_that("group_images adds images until the target is reached", {

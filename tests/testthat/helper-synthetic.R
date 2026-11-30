@@ -5,5 +5,5 @@ synthetic_survey <- function() {
 }
 
 synthetic_sand <- function() {
-  select_stratum(synthetic_survey(), "sand")
+  select_stratum(synthetic_survey(), "sand", by = "Substratum")
 }

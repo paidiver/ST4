@@ -42,7 +42,7 @@ most SUs, so it sets the survey size if every metric is to be covered.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(read_counts(counts_file, metadata_file), "sand")
+sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
 m <- su_metrics(sand, c("richness", "density"))
 summary(m)
 

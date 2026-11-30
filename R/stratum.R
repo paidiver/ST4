@@ -1,8 +1,13 @@
 #' Select the images in one stratum
 #'
-#' Keeps only the images in one stratum, such as one substratum or one habitat.
-#' Sample units are built and compared within a single stratum, so this is
-#' usually the step after [read_counts()].
+#' Keeps only the images in one stratum. A stratum is any group of images
+#' that share a tag in a metadata column: a substratum or habitat, but also a
+#' depth band, site, observer, weather or tide state. Sample units are built
+#' and compared within a single stratum, so this is usually the step after
+#' [read_counts()].
+#'
+#' The number of different strata in the column is kept and used as the
+#' number of strata compared by [sample_size_data()].
 #'
 #' All taxa are kept, including any with no individuals in the chosen stratum.
 #' Taxa with zero counts do not change richness or the diversity indices.
@@ -18,7 +23,9 @@
 #'
 #' @param x An `su_images` object from [read_counts()].
 #' @param stratum The stratum to keep, for example `"sand"`.
-#' @param by Name of the metadata column that holds the strata.
+#' @param by Name of the metadata column that holds the strata, such as
+#'   `"Substratum"`. Any column can be used. There is no default, as the
+#'   column names differ from one dataset to the next.
 #'
 #' @return An `su_images` object holding only the images in `stratum`. The chosen
 #'   column and stratum are kept in `x$settings$by` and `x$settings$stratum`,
@@ -36,14 +43,22 @@
 #'   Substratum = c("hard", "sand", "sand")
 #' )
 #' x <- read_counts(counts, metadata)
-#' select_stratum(x, "sand")
+#' select_stratum(x, "sand", by = "Substratum")
 #' @export
-select_stratum <- function(x, stratum, by = "Substratum") {
+select_stratum <- function(x, stratum, by) {
   if (!inherits(x, "su_data")) {
     stop("`x` must be an su_data object from read_counts().", call. = FALSE)
   }
+  columns <- setdiff(names(x$meta), c(x$settings$id, x$settings$area))
+  if (missing(by)) {
+    stop("`by` is needed: the metadata column that holds the strata. ",
+         "Columns in the metadata: ", paste(columns, collapse = ", "), ".",
+         call. = FALSE)
+  }
   if (!is.character(by) || length(by) != 1 || !by %in% names(x$meta)) {
-    stop("Column `", by, "` not found in the metadata.", call. = FALSE)
+    stop("Column `", paste(by, collapse = ", "), "` not found in the ",
+         "metadata. Columns in the metadata: ",
+         paste(columns, collapse = ", "), ".", call. = FALSE)
   }
   if (length(stratum) != 1 || is.na(stratum)) {
     stop("`stratum` must be a single value. One stratum at a time.",

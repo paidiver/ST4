@@ -26,6 +26,12 @@ pooled until they reach a target size (seabed area, individuals or
 number of images). \code{\link[=build_sample_units]{build_sample_units()}} gives these, as an
 \code{su_composite} object.
 }
+\item \strong{Stratum}: a group of images that share a tag in the metadata. Any
+column can hold the strata: substratum or habitat, but also depth band,
+site, observer, weather or tide. Strata must already be groups in the
+input (depth bands, not depths). SUs are built and compared within one
+stratum, chosen with \code{\link[=select_stratum]{select_stratum()}}. The number of strata compared
+sets the degrees of freedom in Equation 1.
 }
 
 In one analysis each image is either its own SU or part of one composite

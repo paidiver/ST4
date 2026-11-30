@@ -15,7 +15,7 @@ strata_data <- function() {
 }
 
 test_that("keeps only the images in the stratum", {
-  y <- select_stratum(strata_data(), "sand")
+  y <- select_stratum(strata_data(), "sand", by = "Substratum")
 
   expect_s3_class(y, c("su_images", "su_data"), exact = TRUE)
   expect_equal(rownames(y$comm), c("t2", "t3"))
@@ -25,13 +25,13 @@ test_that("keeps only the images in the stratum", {
 
 test_that("matches the stratum exactly, not partly", {
   # "hard" must not pick up "hard + sand"
-  y <- select_stratum(strata_data(), "hard")
+  y <- select_stratum(strata_data(), "hard", by = "Substratum")
   expect_equal(rownames(y$comm), "t1")
 })
 
 test_that("keeps all taxa and the counts for kept images", {
   x <- strata_data()
-  y <- select_stratum(x, "sand")
+  y <- select_stratum(x, "sand", by = "Substratum")
   expect_equal(colnames(y$comm), colnames(x$comm))
   expect_equal(y$comm, x$comm[c("t2", "t3"), ])
   # Sand images t2 and t3: asterias 0 + 1 = 1, cerianthid 3 + 1 = 4, total 5
@@ -48,7 +48,7 @@ test_that("uses another column when given", {
 test_that("strata split the data with nothing lost", {
   x <- strata_data()
   parts <- lapply(unique(x$meta$Substratum),
-                  function(s) select_stratum(x, s))
+                  function(s) select_stratum(x, s, by = "Substratum"))
   expect_equal(sum(vapply(parts, function(p) nrow(p$comm), numeric(1))),
                nrow(x$comm))
   expect_equal(sum(vapply(parts, function(p) sum(p$comm), numeric(1))),
@@ -56,21 +56,32 @@ test_that("strata split the data with nothing lost", {
 })
 
 test_that("keeps the unit type", {
-  expect_equal(select_stratum(strata_data(), "sand")$settings$unit, "images")
+  expect_equal(select_stratum(strata_data(), "sand", by = "Substratum")$settings$unit, "images")
 })
 
 test_that("print shows the stratum", {
-  expect_output(print(select_stratum(strata_data(), "sand")),
+  expect_output(print(select_stratum(strata_data(), "sand", by = "Substratum")),
                 "Stratum: Substratum = sand")
 })
 
 test_that("stops on bad input", {
   x <- strata_data()
-  expect_error(select_stratum(x, "mud"), "No images with Substratum = \"mud\"")
-  expect_error(select_stratum(x, "mud"), "hard, hard \\+ sand, sand")
-  expect_error(select_stratum(x, c("hard", "sand")), "single value")
+  expect_error(select_stratum(x, "mud", by = "Substratum"), "No images with Substratum = \"mud\"")
+  expect_error(select_stratum(x, "mud", by = "Substratum"), "hard, hard \\+ sand, sand")
+  expect_error(select_stratum(x, c("hard", "sand"), by = "Substratum"), "single value")
   expect_error(select_stratum(x, "sand", by = "Depth"), "`Depth` not found")
   expect_error(select_stratum(data.frame(), "sand"), "su_data")
+})
+
+test_that("by is required, and the error lists the columns (#102)", {
+  x <- strata_data()
+  expect_error(select_stratum(x, "sand"),
+               "`by` is needed.*Columns in the metadata: Substratum, Habitat")
+  expect_error(select_stratum(x, "sand", by = "Depth"),
+               "Column `Depth` not found.*Substratum, Habitat")
+  # Any column can be used
+  y <- select_stratum(x, "sand", by = "Habitat")
+  expect_equal(rownames(y$comm), c("t2", "t3"))
 })
 
 # Metadata with strata columns of different kinds

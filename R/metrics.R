@@ -147,7 +147,7 @@ su_metrics <- function(x, metrics = "richness", ...) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand")
+#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
 #' m <- su_metrics(sand, c("richness", "density"))
 #' summary(m)
 #'
@@ -385,7 +385,7 @@ as_metric_list <- function(metrics) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' x <- select_stratum(read_counts(counts_file, metadata_file), "hard")
+#' x <- select_stratum(read_counts(counts_file, metadata_file), "hard", by = "Substratum")
 #' metric_cv(x, c("richness", "density", "shannon"))
 #' @export
 metric_cv <- function(x, metrics = "richness", ...) {

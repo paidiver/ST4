@@ -121,7 +121,7 @@ test_that("takes any metric as a named function", {
 test_that("works on a selected stratum and the synthetic data", {
   files <- c(system.file("extdata", "synthetic_counts.csv", package = "ST4"),
              system.file("extdata", "synthetic_metadata.csv", package = "ST4"))
-  x <- select_stratum(read_counts(files[1], files[2]), "sand")
+  x <- select_stratum(read_counts(files[1], files[2]), "sand", by = "Substratum")
   out <- su_metrics(x, c("richness", "density"))
   expect_equal(nrow(out), nrow(x$comm))
   expect_true(all(out$richness >= 0))
@@ -306,7 +306,7 @@ test_that("new metrics match vegan on the dune data", {
 })
 
 test_that("new metrics work in curves, CVs and sample sizes", {
-  x <- select_stratum(synthetic_survey(), "hard")
+  x <- select_stratum(synthetic_survey(), "hard", by = "Substratum")
   m <- c("simpson_unb", "fisher", "renyi")
   cv <- suppressWarnings(metric_cv(x, m))
   expect_equal(cv$metric, c("simpson_unb", "fisher", "renyi_0", "renyi_1",
@@ -321,7 +321,7 @@ test_that("new metrics work in curves, CVs and sample sizes", {
 })
 
 test_that("column subsets of results print as plain tables (#128)", {
-  x <- select_stratum(synthetic_survey(), "hard")
+  x <- select_stratum(synthetic_survey(), "hard", by = "Substratum")
   cv <- metric_cv(x, c("richness", "density"))
   out <- capture.output(print(cv[, c("metric", "cv")]))
   expect_match(out[1], "metric +cv")

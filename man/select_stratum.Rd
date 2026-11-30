@@ -4,14 +4,16 @@
 \alias{select_stratum}
 \title{Select the images in one stratum}
 \usage{
-select_stratum(x, stratum, by = "Substratum")
+select_stratum(x, stratum, by)
 }
 \arguments{
 \item{x}{An \code{su_images} object from \code{\link[=read_counts]{read_counts()}}.}
 
 \item{stratum}{The stratum to keep, for example \code{"sand"}.}
 
-\item{by}{Name of the metadata column that holds the strata.}
+\item{by}{Name of the metadata column that holds the strata, such as
+\code{"Substratum"}. Any column can be used. There is no default, as the
+column names differ from one dataset to the next.}
 }
 \value{
 An \code{su_images} object holding only the images in \code{stratum}. The chosen
@@ -19,11 +21,16 @@ column and stratum are kept in \code{x$settings$by} and \code{x$settings$stratum
 and the number of strata in that column in \code{x$settings$n_strata}.
 }
 \description{
-Keeps only the images in one stratum, such as one substratum or one habitat.
-Sample units are built and compared within a single stratum, so this is
-usually the step after \code{\link[=read_counts]{read_counts()}}.
+Keeps only the images in one stratum. A stratum is any group of images
+that share a tag in a metadata column: a substratum or habitat, but also a
+depth band, site, observer, weather or tide state. Sample units are built
+and compared within a single stratum, so this is usually the step after
+\code{\link[=read_counts]{read_counts()}}.
 }
 \details{
+The number of different strata in the column is kept and used as the
+number of strata compared by \code{\link[=sample_size_data]{sample_size_data()}}.
+
 All taxa are kept, including any with no individuals in the chosen stratum.
 Taxa with zero counts do not change richness or the diversity indices.
 
@@ -48,5 +55,5 @@ metadata <- data.frame(
   Substratum = c("hard", "sand", "sand")
 )
 x <- read_counts(counts, metadata)
-select_stratum(x, "sand")
+select_stratum(x, "sand", by = "Substratum")
 }

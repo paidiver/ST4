@@ -124,7 +124,7 @@ test_that("the data citation cannot be removed or left empty", {
 
 test_that("the data citation is carried through later steps", {
   x <- read_counts(counts_df(), metadata_df(), data_citation = "Survey X")
-  y <- select_stratum(x, "sand")
+  y <- select_stratum(x, "sand", by = "Substratum")
   expect_equal(y$settings$data_citation, "Survey X")
   expect_output(print(metric_cv(y)), "Data citation: Survey X")
   expect_output(print(sample_size_data(y, delta = 50)),
