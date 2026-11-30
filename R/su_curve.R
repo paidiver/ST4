@@ -251,10 +251,6 @@ print.su_curve <- function(x, ...) {
 #' (95% by default). A panel on the right lists the settings used, and the
 #' data citation is shown along the bottom.
 #'
-#' With `compare = TRUE` all the metrics are drawn in one panel instead, each
-#' as a percentage of its value at the last step. This shows which metrics
-#' settle quickly and which need more images.
-#'
 #' The sample unit size can be shown as seabed area, number of individuals or
 #' number of images. Give one to use along the bottom, or two to add
 #' the second along the top. The top axis is matched to the bottom one using
@@ -264,8 +260,6 @@ print.su_curve <- function(x, ...) {
 #' @param metrics Metrics to plot. Defaults to all of them.
 #' @param x_axis Size measures for the bottom axis and, optionally, the top
 #'   axis: `"area"`, `"individuals"` or `"images"`.
-#' @param compare Draw all the metrics in one panel, each as a percentage of
-#'   its value at the last step, to compare how quickly they settle.
 #' @param main Plot title.
 #' @param settings_panel Show the run settings panel on the right.
 #' @param ... Other graphical arguments passed on to [graphics::lines()] for
@@ -284,14 +278,10 @@ print.su_curve <- function(x, ...) {
 #'
 #' # Number of images along the bottom and seabed area along the top
 #' plot(curves, x_axis = c("images", "area"))
-#'
-#' # Which metric settles first?
-#' plot(curves, compare = TRUE, x_axis = "images")
 #' @export
 plot.su_curve <- function(x, metrics = NULL,
-                          x_axis = c("area", "individuals"), compare = FALSE,
-                          main = if (compare) "Comparing metrics" else
-                            "Sample unit size curves",
+                          x_axis = c("area", "individuals"),
+                          main = "Sample unit size curves",
                           settings_panel = TRUE, ...) {
   s <- attr(x, "settings")
   sizes <- c("area", "individuals", "images")
@@ -307,20 +297,11 @@ plot.su_curve <- function(x, metrics = NULL,
          call. = FALSE)
   }
 
-  curves <- lapply(metrics, function(name) {
+  panels <- lapply(metrics, function(name) {
     df <- as.data.frame(unclass(x[x$metric == name, ]))
     list(label = metric_label(name), size = df[sizes], median = df$median,
          lower = df$lower, upper = df$upper)
   })
-  key <- NULL
-  if (compare) {
-    colours <- grDevices::hcl.colors(max(length(metrics), 2),
-                                     "Dark 3")[seq_along(metrics)]
-    panels <- list(list(curves = curves, colours = colours))
-    key <- list(labels = metrics, colours = colours, type = "line")
-  } else {
-    panels <- curves
-  }
 
   items <- NULL
   if (settings_panel) {
@@ -330,27 +311,17 @@ plot.su_curve <- function(x, metrics = NULL,
       "Random orders" = s$times,
       "Replacement" = if (s$replace) "yes" else "no",
       "Images drawn" = paste("up to", s$max_images),
-      "Line" = if (compare) "median, as % of its value at the last step" else
-        "median"
+      "Line" = "median",
+      "Band" = paste0("middle ", 100 * s$band, "% of orders")
     )
-    if (!compare) {
-      items <- c(items,
-                 "Band" = paste0("middle ", 100 * s$band, "% of orders"))
-    }
   }
   line_args <- list(...)
-  draw_panel <- if (compare) {
-    function(p, bottom, top) {
-      draw_compare_panel(p, x_axis, line_args, bottom, top)
-    }
-  } else {
-    function(p, bottom, top) {
-      draw_su_curve_panel(p, x_axis, line_args, bottom, top)
-    }
+  draw_panel <- function(p, bottom, top) {
+    draw_su_curve_panel(p, x_axis, line_args, bottom, top)
   }
 
   plot_figure(panels, draw_panel, main = main, items = items,
-              footer = paste("Data:", attr(x, "data_citation")), key = key,
+              footer = paste("Data:", attr(x, "data_citation")),
               top_axis = length(x_axis) == 2)
   invisible(x)
 }
@@ -374,32 +345,6 @@ draw_su_curve_panel <- function(p, x_axis, line_args, bottom, top) {
   graphics::box(col = "grey60")
   graphics::title(ylab = p$label, line = 3)
   draw_size_axes(p$size, x_axis, bottom, top)
-}
-
-# All the metrics in one panel, each as a % of its median at the last step
-draw_compare_panel <- function(p, x_axis, line_args, bottom, top) {
-  size <- p$curves[[1]]$size
-  xv <- size[[x_axis[1]]]
-  pct <- lapply(p$curves, function(curve) {
-    last <- curve$median[length(curve$median)]
-    if (is.finite(last) && last != 0) 100 * curve$median / last else
-      rep(NA_real_, length(curve$median))
-  })
-  all_pct <- unlist(pct)
-  ylim <- range(0, 100, all_pct[is.finite(all_pct)])
-
-  graphics::plot.new()
-  graphics::plot.window(xlim = range(0, xv), ylim = ylim)
-  panel_background(h = pretty(ylim, 4))
-  graphics::abline(h = 100, col = "grey60", lty = 2)
-  for (i in seq_along(pct)) {
-    do.call(graphics::lines, c(list(xv, pct[[i]], col = p$colours[i],
-                                    lwd = 2), line_args))
-  }
-  graphics::axis(2, at = pretty(ylim, 4), las = 1)
-  graphics::box(col = "grey60")
-  graphics::title(ylab = "% of value at last step", line = 3)
-  draw_size_axes(size, x_axis, bottom, top)
 }
 
 # The size axes below and above a curve panel. They are drawn into the

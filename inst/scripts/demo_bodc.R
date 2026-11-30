@@ -137,7 +137,6 @@ curves
 
 # Number of images along the bottom, as the areas are not real
 plot(curves, x_axis = c("images", "individuals"))
-plot(curves, compare = TRUE, x_axis = c("images", "individuals"))
 
 # Decision: read the SU size off the curves. Shannon flattens by about 20 to
 # 30 images and richness keeps climbing. With only 67 images, SUs of 10

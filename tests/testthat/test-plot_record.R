@@ -18,7 +18,6 @@ all_plots <- function() {
     heatmap = function() plot(sample_size_table(), highlight = c(cv = 20,
                                                                  delta = 40)),
     curves = function() plot(curves),
-    compare = function() plot(curves, compare = TRUE),
     metrics = function() plot(su_metrics(x, c("richness", "abundance"))),
     cv = function() plot(metric_cv(x, "richness")),
     sample_size = function() plot(sample_size_data(x, delta = 50))

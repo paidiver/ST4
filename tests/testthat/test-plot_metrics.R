@@ -60,15 +60,6 @@ test_that("plot of sample_size_data works, including more than max_n", {
   expect_plots(function() plot(out))
 })
 
-test_that("compare plot of curves works", {
-  curves <- suppressWarnings(
-    su_curve(plot_data(), c("richness", "density", "shannon"), times = 20,
-             seed = 1)
-  )
-  expect_plots(function() plot(curves, compare = TRUE))
-  expect_plots(function() plot(curves, compare = TRUE, x_axis = "images"))
-})
-
 test_that("the worst case is the metric with the highest CV", {
   cv <- data.frame(metric = c("a", "b", "c"), cv = c(10, 30, NA))
   expect_equal(worst_metric(cv, c("a", "b", "c")), 2L)
