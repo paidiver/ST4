@@ -59,15 +59,6 @@ test_that("plot of sample_size_data works, including more than max_n", {
   expect_plots(function() plot(out))
 })
 
-test_that("the worst case is the metric with the highest CV", {
-  cv <- data.frame(metric = c("a", "b", "c"), cv = c(10, 30, NA))
-  expect_equal(worst_metric(cv, c("a", "b", "c")), 2L)
-  # Position is in the order of the metrics shown, not the table
-  expect_equal(worst_metric(cv, c("c", "b", "a")), 2L)
-  cv$cv <- NA
-  expect_true(is.na(worst_metric(cv, c("a", "b", "c"))))
-})
-
 test_that("helpers split the data description", {
   data <- "160 images, stratum Substratum = sand"
   expect_equal(describe_units(data), "160 images")
@@ -81,7 +72,7 @@ test_that("each plot is on its own page, not drawn over the last one (#71)", {
   curves <- suppressWarnings(su_curve(x, c("richness", "abundance"),
                                       times = 10, seed = 1))
   plots <- list(
-    function() plot(sample_size_table(), highlight = c(cv = 20, delta = 40)),
+    function() plot(sample_size_table()),
     function() plot(curves),
     function() plot(suppressWarnings(su_metrics(x, c("richness", "abundance")))),
     function() plot(metric_cv(x, "richness")),

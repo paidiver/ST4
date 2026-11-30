@@ -10,7 +10,6 @@
   col = NULL,
   max_shown = NULL,
   main = "Sample units required per stratum",
-  highlight = NULL,
   ...
 )
 }
@@ -32,12 +31,6 @@ cells are greyed out, unless \code{max_n} is set and cells need more.}
 
 \item{main}{Plot title.}
 
-\item{highlight}{Optional CV and delta to mark, such as
-\code{c(cv = 20, delta = 40)}, for example your guessed CV and the difference
-you want to detect. The matching cell is outlined and its row and column
-are shaded. If the CV or delta is not in the table's grid, a message says
-so; use \code{\link[=sample_size]{sample_size()}} to work it out.}
-
 \item{...}{Other graphical arguments passed on to \code{\link[graphics:image]{graphics::image()}}.}
 }
 \value{
@@ -55,7 +48,4 @@ plot(sample_size_table(), max_shown = 10)
 
 # Durden's split: 10 or fewer SUs against more than 10
 plot(sample_size_table(), breaks = 10, col = c("lightblue", "grey60"))
-
-# Mark your guessed CV and the difference you want to detect
-plot(sample_size_table(), highlight = c(cv = 20, delta = 40))
 }

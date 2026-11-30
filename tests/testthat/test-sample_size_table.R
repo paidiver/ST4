@@ -63,30 +63,12 @@ test_that("plot leaves the layout as it was", {
   expect_equal(graphics::par("mfrow"), c(1, 1))
 })
 
-test_that("plot highlights a CV and delta", {
+test_that("plot draws the colour key in all cases", {
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off())
   tab <- sample_size_table()
 
-  # On the grid: CV 20 is a row and delta 40 a column of the default table
-  expect_silent(plot(tab, highlight = c(cv = 20, delta = 40)))
-  # Off the grid: still allowed, with a message saying no cell is outlined
-  expect_message(plot(tab, highlight = c(delta = 33, cv = 22)),
-                 "not both in the table")
-  expect_error(plot(tab, highlight = c(20, 40)), "cv = 20, delta = 40")
-  expect_error(plot(tab, highlight = c(cv = -1, delta = 40)), "highlight")
-})
-
-test_that("plot draws the crosshair and colour key in all cases", {
-  grDevices::pdf(NULL)
-  on.exit(grDevices::dev.off())
-  tab <- sample_size_table()
-
-  # Only the CV is on the grid (row 20), the delta is not: row band only
-  expect_message(plot(tab, highlight = c(cv = 20, delta = 33)))
-  # Only the delta is on the grid (column 40): column band only
-  expect_message(plot(tab, highlight = c(cv = 22, delta = 40)))
-  # Colour key with and without greyed-out cells, and with every cell greyed
+  # With and without greyed-out cells, and with every cell greyed
   expect_no_error(plot(tab))
   expect_no_error(plot(tab, max_shown = 10))
   expect_no_error(plot(sample_size_table(cv = 50, delta = 10, max_n = 5)))
@@ -103,7 +85,7 @@ test_that("plot works at any device size, and leaves text size alone", {
   tab <- sample_size_table()
   for (size in list(c(14, 9), c(7, 7), c(5, 4))) {
     grDevices::pdf(NULL, width = size[1], height = size[2])
-    expect_no_error(plot(tab, max_shown = 10, highlight = c(cv = 20, delta = 40)))
+    expect_no_error(plot(tab, max_shown = 10))
     # Graphics settings are put back afterwards
     expect_equal(graphics::par("cex"), 1)
     grDevices::dev.off()

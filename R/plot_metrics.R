@@ -31,10 +31,12 @@ plot.su_metrics <- function(x, metrics = NULL,
   })
   plot_figure(panels, draw_histogram_panel, main = main,
               footer = paste("Data:", attr(x, "data_citation")),
-              key = list(legend = "mean", col = highlight_colour, lwd = 2),
+              key = list(legend = "mean", col = mean_line_colour, lwd = 2),
               shared_x = FALSE)
   invisible(x)
 }
+
+mean_line_colour <- "grey20"
 
 draw_histogram_panel <- function(p, bottom, top) {
   v <- p$values
@@ -64,7 +66,7 @@ draw_histogram_panel <- function(p, bottom, top) {
 
   m <- mean(v)
   cv <- if (length(v) > 1 && m != 0) 100 * stats::sd(v) / m else NA
-  graphics::abline(v = m, col = highlight_colour, lwd = 2)
+  graphics::abline(v = m, col = mean_line_colour, lwd = 2)
   note <- paste0("mean ", signif(m, 3), ", CV ",
                  if (is.na(cv)) "NA" else round(cv, 1), "%")
   if (any(!ok)) note <- paste0(note, "\n", sum(!ok), " left out (not finite)")
@@ -80,8 +82,8 @@ draw_histogram_panel <- function(p, bottom, top) {
 #' Plot the coefficient of variation of each metric
 #'
 #' Draws a bar for the coefficient of variation (CV) of each metric from
-#' [metric_cv()]. The metric with the highest CV is the worst case, and needs
-#' the most sample units. Its bar is outlined.
+#' [metric_cv()]. The metric with the highest CV needs the most sample
+#' units.
 #'
 #' Give a second [metric_cv()] result as `y` to compare the two, for example
 #' single images against composite sample units.
@@ -120,17 +122,16 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
                    numeric(nrow(x)))
   values <- matrix(values, nrow = nrow(x))
   colours <- c("#2C7FB8", "#9ECAE1")[seq_along(series)]
-  worst <- vapply(series, function(s) worst_metric(s, x$metric), integer(1))
 
   names_used <- vapply(series, function(s) describe_units(attr(s, "data")),
                        character(1))
   panel <- list(values = values, labels = format_bar_values(values, "%"),
                 metrics = vapply(x$metric, metric_label, character(1)),
-                colours = colours, worst = worst,
-                xlab = "CV (%)")
+                colours = colours, xlab = "CV (%)")
   plot_figure(list(panel), draw_bar_panel, main = main,
               footer = paste("Data:", attr(x, "data_citation")),
-              key = bar_key(names_used, colours), mar_left = 6.5)
+              key = list(legend = names_used, fill = colours, border = NA),
+              mar_left = 6.5)
   invisible(x)
 }
 
@@ -138,8 +139,7 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
 #'
 #' Draws a bar for the number of sample units needed per stratum for each
 #' metric and delta, from [sample_size_data()]. The metric with the highest
-#' CV is the worst case, so the survey should be designed for it. Its bars
-#' are outlined.
+#' CV needs the most, so the survey should be designed for it.
 #'
 #' @param x A `sample_size_data` object from [sample_size_data()].
 #' @param main Plot title.
@@ -170,30 +170,20 @@ plot.sample_size_data <- function(x,
   labels[too_many] <- paste0(">", s$max_n)
   colours <- rev(grDevices::hcl.colors(length(delta) + 1,
                                        "Blues 3"))[-1]
-  worst <- worst_metric(x, x$metric)
 
   panel <- list(values = values, labels = labels,
                 metrics = vapply(x$metric, metric_label, character(1)),
-                colours = colours, worst = rep(worst, length(delta)),
-                xlab = "Sample units needed per stratum")
+                colours = colours, xlab = "Sample units needed per stratum")
   plot_figure(list(panel), draw_bar_panel, main = main,
               footer = paste("Data:", attr(x, "data_citation")),
-              key = bar_key(paste0("delta ", delta, "%"), colours),
+              key = list(legend = paste0("delta ", delta, "%"),
+                         fill = colours, border = NA),
               mar_left = 6.5)
   invisible(x)
 }
 
-# Key for the bar plots: one filled box per series, then the orange outline
-# that marks the worst case
-bar_key <- function(labels, colours) {
-  list(legend = c(labels, "worst case (highest CV)"),
-       fill = c(colours, NA),
-       border = c(rep(NA, length(colours)), highlight_colour))
-}
-
 # Horizontal bars, one group per metric from the top down and one bar per
-# column of `values` in each group. `worst` gives, for each column, the row
-# whose bar is outlined (NA for none). Its metric name is highlighted too.
+# column of `values` in each group.
 draw_bar_panel <- function(p, bottom, top) {
   k <- nrow(p$values)
   n <- ncol(p$values)
@@ -212,33 +202,14 @@ draw_bar_panel <- function(p, bottom, top) {
       graphics::rect(0, y[ok] - height / 2, v[ok], y[ok] + height / 2,
                      col = p$colours[j], border = NA)
     }
-    w <- p$worst[j]
-    if (!is.na(w) && ok[w]) {
-      graphics::rect(0, y[w] - height / 2, v[w], y[w] + height / 2,
-                     border = highlight_colour, lwd = 2)
-    }
     graphics::text(ifelse(ok, v, 0), y, p$labels[, j], pos = 4, cex = 0.75,
                    offset = 0.3)
   }
 
-  # Metric names, with every worst-case metric in bold orange
-  hl <- unique(p$worst[!is.na(p$worst)])
-  plain <- p$metrics
-  plain[hl] <- ""
-  graphics::axis(2, at = k:1, labels = plain, tick = FALSE, las = 1)
-  if (length(hl) > 0) {
-    graphics::axis(2, at = k - hl + 1, labels = p$metrics[hl], tick = FALSE,
-                   las = 1, col.axis = highlight_colour, font = 2)
-  }
+  graphics::axis(2, at = k:1, labels = p$metrics, tick = FALSE, las = 1)
   graphics::axis(1)
   graphics::box(col = "grey60")
   graphics::mtext(p$xlab, side = 1, line = 2.2, cex = graphics::par("cex"))
-}
-
-# Row of the metric with the highest CV in `s`, as a position in `metrics`
-worst_metric <- function(s, metrics) {
-  if (all(is.na(s$cv))) return(NA_integer_)
-  match(s$metric[which.max(s$cv)], metrics)
 }
 
 format_bar_values <- function(values, suffix) {

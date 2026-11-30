@@ -21,8 +21,8 @@ metrics in \code{x} are shown.}
 }
 \description{
 Draws a bar for the coefficient of variation (CV) of each metric from
-\code{\link[=metric_cv]{metric_cv()}}. The metric with the highest CV is the worst case, and needs
-the most sample units. Its bar is outlined.
+\code{\link[=metric_cv]{metric_cv()}}. The metric with the highest CV needs the most sample
+units.
 }
 \details{
 Give a second \code{\link[=metric_cv]{metric_cv()}} result as \code{y} to compare the two, for example

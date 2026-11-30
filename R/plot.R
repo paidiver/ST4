@@ -18,11 +18,6 @@
 #'   coloured. Durden et al. (2016) grey out cells above 10. By default no
 #'   cells are greyed out, unless `max_n` is set and cells need more.
 #' @param main Plot title.
-#' @param highlight Optional CV and delta to mark, such as
-#'   `c(cv = 20, delta = 40)`, for example your guessed CV and the difference
-#'   you want to detect. The matching cell is outlined and its row and column
-#'   are shaded. If the CV or delta is not in the table's grid, a message says
-#'   so; use [sample_size()] to work it out.
 #' @param ... Other graphical arguments passed on to [graphics::image()].
 #'
 #' @return `x`, invisibly.
@@ -32,23 +27,12 @@
 #'
 #' # Durden's split: 10 or fewer SUs against more than 10
 #' plot(sample_size_table(), breaks = 10, col = c("lightblue", "grey60"))
-#'
-#' # Mark your guessed CV and the difference you want to detect
-#' plot(sample_size_table(), highlight = c(cv = 20, delta = 40))
 #' @export
 plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
                                    col = NULL, max_shown = NULL,
                                    main = "Sample units required per stratum",
-                                   highlight = NULL, ...) {
+                                   ...) {
   s <- attr(x, "settings")
-  if (!is.null(highlight)) {
-    if (!is.numeric(highlight) || length(highlight) != 2 ||
-        !setequal(names(highlight), c("cv", "delta"))) {
-      stop("`highlight` must be a CV and a delta, for example ",
-           "`c(cv = 20, delta = 40)`.", call. = FALSE)
-    }
-    check_positive(highlight, "highlight")
-  }
   if (!is.numeric(breaks) || length(breaks) == 0 || anyNA(breaks) ||
       any(breaks < 1) || any(breaks != round(breaks)) ||
       is.unsorted(breaks, strictly = TRUE)) {
@@ -83,20 +67,6 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
                 nrow = nrow(shown))
   z <- t(bin[rev(seq_along(cv)), , drop = FALSE])
 
-  # Where the highlighted CV and delta sit in the grid (NA if not there).
-  # Rows are flipped, so the smallest CV is at the top.
-  hl_col <- hl_row <- hl_y <- NA
-  if (!is.null(highlight)) {
-    hl_col <- match(highlight[["delta"]], as.numeric(delta))
-    hl_row <- match(highlight[["cv"]], as.numeric(cv))
-    hl_y <- length(cv) - hl_row + 1
-    if (is.na(hl_col) || is.na(hl_row)) {
-      message("CV ", highlight[["cv"]], "% and delta ", highlight[["delta"]],
-              "% are not both in the table, so no cell is outlined. ",
-              "sample_size() gives the SUs needed.")
-    }
-  }
-
   # Cell labels, with white text on dark colours
   labels <- t(m[rev(seq_along(cv)), , drop = FALSE])
   labels <- ifelse(is.na(labels), paste0(">", s$max_n), labels)
@@ -122,8 +92,7 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
   on.exit(graphics::par(old))
   draw_sample_size_plot(
     z = z, cv = cv, delta = delta, greyed = greyed, colours = col,
-    labels = labels, text_col = text_col,
-    hl_col = hl_col, hl_row = hl_row, hl_y = hl_y, main = main, key = key,
+    labels = labels, text_col = text_col, main = main, key = key,
     image_args = dots
   )
 
@@ -131,8 +100,8 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
 }
 
 # Draws the whole heatmap figure
-draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels, text_col, hl_col, hl_row, hl_y,
-                                  main, key, image_args) {
+draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels,
+                                  text_col, main, key, image_args) {
   # Outer margin at the bottom for the footer, and room under the heatmap for
   # the key
   graphics::par(oma = c(1.3, 0, 0, 0), mar = c(3.4, 4.5, 6.5, 1))
@@ -157,21 +126,10 @@ draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels, text_co
   }
   graphics::title(ylab = "CV (%)")
 
-  # Crosshair: faint band along the highlighted row and column
-  band <- grDevices::adjustcolor(highlight_colour, alpha.f = 0.1)
-  if (!is.na(hl_col)) {
-    graphics::rect(hl_col - 0.5, 0.5, hl_col + 0.5, length(cv) + 0.5,
-                   col = band, border = NA)
-  }
-  if (!is.na(hl_row)) {
-    graphics::rect(0.5, hl_y - 0.5, length(delta) + 0.5, hl_y + 0.5,
-                   col = band, border = NA)
-  }
-
-  # Axis labels, with the highlighted CV and delta in bold orange
-  draw_axis_labels(3, seq_along(delta), paste0(delta, "%"), hl_col)
-  draw_axis_labels(2, seq_along(cv), paste0(rev(cv), "%"),
-                   if (is.na(hl_row)) NA else hl_y, las = 1)
+  graphics::axis(3, at = seq_along(delta), labels = paste0(delta, "%"),
+                 tick = FALSE)
+  graphics::axis(2, at = seq_along(cv), labels = paste0(rev(cv), "%"),
+                 tick = FALSE, las = 1)
   # mtext() sizes are absolute, so scale them with the window like other text
   graphics::mtext("Delta (%)", side = 3, line = 2.2,
                   cex = graphics::par("cex"))
@@ -180,12 +138,6 @@ draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels, text_co
   graphics::text(rep(seq_along(delta), length(cv)),
                  rep(seq_along(cv), each = length(delta)),
                  labels, col = text_col, cex = 0.8)
-
-  # Outline the highlighted cell, if its CV and delta are in the grid
-  if (!is.na(hl_col) && !is.na(hl_row)) {
-    graphics::rect(hl_col - 0.5, hl_y - 0.5, hl_col + 0.5, hl_y + 0.5,
-                   border = highlight_colour, lwd = 4)
-  }
 
   # Key of the bins, in one row under the heatmap
   old <- graphics::par(xpd = NA)
@@ -205,20 +157,6 @@ draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels, text_co
   plot_footer(paste("Made with Durden et al. (2016) Eqn 1, from Sokal &",
                     "Rohlf (1995), for assumed CVs. No survey data used."))
   invisible()
-}
-
-# Colour for highlighted cells, worst cases and means
-highlight_colour <- "#E8590C"
-
-# Axis labels with one optional label (at position `hl`) in bold orange
-draw_axis_labels <- function(side, at, labels, hl, ...) {
-  plain <- labels
-  if (!is.na(hl)) plain[at == hl] <- ""
-  graphics::axis(side, at = at, labels = plain, tick = FALSE, ...)
-  if (!is.na(hl)) {
-    graphics::axis(side, at = hl, labels = labels[at == hl], tick = FALSE,
-                   col.axis = highlight_colour, font = 2, ...)
-  }
 }
 
 # A rectangle with rounded corners, drawn as a polygon. The corner radius is
