@@ -221,6 +221,11 @@ draw_curves <- function(x, metrics, times, steps, max_images, replace) {
 
 #' @export
 print.su_curve <- function(x, ...) {
+  if (!is_whole_result(x, "settings", c("images", "area", "individuals",
+                                        "metric", "median", "lower",
+                                        "upper"))) {
+    return(print_plain(x, ...))
+  }
   s <- attr(x, "settings")
   cat("Sample unit size curves\n")
   cat("Data: ", attr(x, "data"), "\n", sep = "")

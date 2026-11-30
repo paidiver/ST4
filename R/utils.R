@@ -33,3 +33,18 @@ check_text <- function(x, name) {
          call. = FALSE)
   }
 }
+
+# Picking columns from a result (e.g. curves[, c("images", "median")]) keeps
+# its class but drops its attributes. Print methods check for what they need
+# with is_whole_result(), and print a plain data frame with print_plain() if
+# anything is missing.
+is_whole_result <- function(x, attrs, cols) {
+  all(vapply(attrs, function(a) !is.null(attr(x, a)), logical(1))) &&
+    all(cols %in% names(x))
+}
+
+print_plain <- function(x, ...) {
+  print(as.data.frame(lapply(x, identity), check.names = FALSE,
+                      row.names = row.names(x)), ...)
+  invisible(x)
+}

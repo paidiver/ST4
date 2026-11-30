@@ -406,6 +406,9 @@ metric_cv <- function(x, metrics = "richness", ...) {
 
 #' @export
 print.metric_cv <- function(x, ...) {
+  if (!is_whole_result(x, "data", c("metric", "mean", "sd", "cv"))) {
+    return(print_plain(x, ...))
+  }
   cat("Variation of each metric\n")
   cat("Data: ", attr(x, "data"), "\n", sep = "")
   cat("Data citation: ", attr(x, "data_citation"), "\n\n", sep = "")
