@@ -26,11 +26,18 @@ annotations <- read_bodc(paste0("annotation_submission_deepccz_annotator_",
 label_set <- read_bodc(paste0("label_submission_deepccz_annotator_",
                               "comparison_label_attributes.csv"))
 
-# Observer 1's finds, with the labels given by the independent reviewer
-creator <- "Reviewer identification (found by Observer 1)"
-annotations <- annotations[annotations[["annotation-human-creator"]] == creator &
-                             annotations[["image-filename"]] != "" &
-                             annotations[["annotation-label-name"]] != "", ]
+# The interobserver comparison: Observer 1 and Observer 2 each annotated the
+# same images, and an independent reviewer then labelled every find. The
+# reviewer's labels are used for both observers, so the observers differ only
+# in what they found, not in how they named it.
+observers <- c("Observer 1", "Observer 2")
+creators <- paste0("Reviewer identification (found by ", observers, ")")
+annotations <- annotations[
+  annotations[["annotation-human-creator"]] %in% creators &
+    annotations[["image-filename"]] != "" &
+    annotations[["annotation-label-name"]] != "", ]
+annotations$observer <- observers[match(annotations[["annotation-human-creator"]],
+                                        creators)]
 
 # Every label in the label set, plus labels used in the annotations that are
 # not in it, so that no annotation is lost
@@ -39,18 +46,31 @@ in_set <- in_set[in_set != ""]
 used <- unique(annotations[["annotation-label-name"]])
 all_labels <- c(in_set, sort(setdiff(used, in_set)))
 
-# Counts: each annotation is one individual. One row per image, one column
-# per label, with 0 for labels not seen in an image
-tab <- table(annotations[["image-filename"]],
+# One row per image and observer. Both observers looked at every image in the
+# set, so an image one observer found nothing in gets counts of 0 for them.
+# Images neither observer annotated are not in the published data.
+images <- sort(unique(annotations[["image-filename"]]))
+rows <- expand.grid(image = images, observer = observers,
+                    stringsAsFactors = FALSE)
+rows$id <- paste0(rows$image, "_O", sub("Observer ", "", rows$observer))
+
+# Counts: each annotation is one individual. One column per label, with 0 for
+# labels not seen
+key <- paste0(annotations[["image-filename"]], "_O",
+              sub("Observer ", "", annotations$observer))
+tab <- table(factor(key, rows$id),
              factor(annotations[["annotation-label-name"]], all_labels))
 counts <- data.frame(image = rownames(tab), as.data.frame.matrix(tab),
                      check.names = FALSE)
 
 # Metadata. Image file names are the date and time the image was taken. No
 # image areas are published, so each image is given 1 m².
-taken <- as.POSIXct(counts$image, format = "%Y%m%d%H%M%S", tz = "UTC")
+taken <- as.POSIXct(rows$image, format = "%Y%m%d%H%M%S", tz = "UTC")
 stopifnot(!anyNA(taken))
-metadata <- data.frame(FileName = counts$image, Area_seabed_m2 = 1,
+# The image is the first part of FileName (before "_O1" or "_O2") and its
+# time is in Datetime.
+metadata <- data.frame(FileName = rows$id, Observer = rows$observer,
+                       Area_seabed_m2 = 1,
                        Survey = "KM1808",
                        Datetime = format(taken, "%Y-%m-%d %H:%M:%S"))
 

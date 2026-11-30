@@ -11,16 +11,21 @@ the BODC demo script, \code{inst/scripts/demo_bodc.R}.
 \details{
 Three CSV files:
 \itemize{
-\item \code{bodc_counts.csv}: one row per image and one column per label (taxon).
-The first column holds the image ids.
-\item \code{bodc_metadata.csv}: one row per image, with columns \code{FileName} (image
-id), \code{Area_seabed_m2}, \code{Survey} and \code{Datetime} (when the image was
-taken, UTC).
+\item \code{bodc_counts.csv}: one row per image and observer, and one column per
+label (taxon). The first column holds the ids: the image file name and
+the observer, such as \verb{20180525073903_O1}.
+\item \code{bodc_metadata.csv}: one row per image and observer, with columns
+\code{FileName} (id), \code{Observer} (\code{"Observer 1"} or \code{"Observer 2"}),
+\code{Area_seabed_m2}, \code{Survey} and \code{Datetime} (when the image was taken,
+UTC).
 \item \code{bodc_labels.csv}: one row per label, with its lowest taxonomic name and
 whether it is in the published label set.
 }
 
-There are 67 images, 83 individuals and 144 labels. The images were taken
+There are 82 images, each annotated by two observers: 164 rows, 173
+individuals (83 found by Observer 1 and 90 by Observer 2) and 145 labels.
+Use \code{Observer} as the strata column to compare the observers. The images
+were taken
 on RV Kilo Moana cruise KM1808 in 2018, in Areas of Particular
 Environmental Interest 1, 4 and 7 in the western Clarion-Clipperton Zone.
 The wider study is documented at \doi{10.3389/fmars.2021.671062}.
@@ -47,15 +52,19 @@ package code is under the Apache License 2.0.
 The data was collected to compare observers, not to survey the seabed, and
 was changed as follows by \code{data-raw/bodc_data.R}:
 \itemize{
-\item Only Observer 1's finds in the interobserver comparison are kept, with
-the labels given by the independent reviewer.
+\item Only the interobserver comparison is kept: Observer 1 and Observer 2
+each annotated the same images. The labels given by the independent
+reviewer are used for both observers' finds, so the observers differ only
+in what they found, not in how they named it.
+\item One row per image and observer. Both observers looked at every image, so
+an image an observer found nothing in has counts of 0 for them.
 \item Each annotation is counted as one individual, and the annotations are
 turned into counts per image and label.
 \item Labels in the label set that were never used are kept as columns of 0.
-Four labels used in the annotations are not in the published label set.
+Five labels used in the annotations are not in the published label set.
 They are kept too, and marked in \code{bodc_labels.csv}.
-\item Survey and date and time (from the image file name) are added to the
-metadata.
+\item Observer, survey and date and time (from the image file name) are added
+to the metadata.
 }
 }
 
@@ -64,10 +73,13 @@ metadata.
 \itemize{
 \item No image areas are published, so each image is given an area of 1 m².
 Density is individuals per image, and SUs are built by number of images.
-\item Only images with at least one annotation are in the data, so there are
-no empty images. Real surveys have many, so CVs here are lower and fewer
-SUs are needed than in a real survey.
-\item The data is used as one stratum.
+\item Only images that at least one observer annotated are in the data. Images
+with no animals at all are missing, so there are fewer empty images than
+in a real survey (15 for Observer 1, 10 for Observer 2), CVs are lower
+and fewer SUs are needed.
+\item The two observer strata hold the same images, so they are not
+independent samples of the seabed. They show how much the choice of
+observer changes the results, not differences between places.
 }
 }
 

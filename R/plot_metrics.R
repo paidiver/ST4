@@ -85,7 +85,8 @@ draw_histogram_panel <- function(p, bottom, top) {
 #' units.
 #'
 #' Give a second [metric_cv()] result as `y` to compare the two, for example
-#' single images against composite sample units.
+#' single images against composite sample units, or two strata. The key names
+#' each by its number of units, or by its stratum if those are the same.
 #'
 #' @param x A `metric_cv` object from [metric_cv()].
 #' @param y Optional second `metric_cv` object to compare with `x`. Only the
@@ -124,6 +125,13 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
 
   names_used <- vapply(series, function(s) describe_units(attr(s, "data")),
                        character(1))
+  # Two strata with the same number of units, e.g. two observers: name them
+  # by stratum instead
+  if (anyDuplicated(names_used)) {
+    names_used <- vapply(series, function(s) {
+      describe_data_stratum(attr(s, "data"))
+    }, character(1))
+  }
   panel <- list(values = values, labels = format_bar_values(values, "%"),
                 metrics = vapply(x$metric, metric_label, character(1)),
                 colours = colours, xlab = "CV (%)")

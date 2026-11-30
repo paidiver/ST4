@@ -26,7 +26,8 @@ units.
 }
 \details{
 Give a second \code{\link[=metric_cv]{metric_cv()}} result as \code{y} to compare the two, for example
-single images against composite sample units.
+single images against composite sample units, or two strata. The key names
+each by its number of units, or by its stratum if those are the same.
 }
 \examples{
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
