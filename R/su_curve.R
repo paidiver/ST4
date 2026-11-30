@@ -153,7 +153,7 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
                                  max_images, control$replace)
   runs <- if (is.null(seed)) draw() else withr::with_seed(seed, draw())
 
-  if (runs$n_empty > 0 && any(unlist(metrics) %in% diversity_metrics)) {
+  if (runs$n_empty > 0 && any(is_diversity_metric(unlist(metrics)))) {
     warning("In ", runs$n_empty, " of ", control$times * length(steps),
             " steps the images drawn so far had no individuals. Diversity ",
             "indices there are as vegan gives them (Shannon 0, Simpson 1, ",
@@ -376,6 +376,13 @@ metric_label <- function(name) {
   labels <- c(richness = "Richness", abundance = "Individuals",
               density = "Density (/m\u00b2)", shannon = "Shannon H'",
               simpson = "Simpson 1 - D", invsimpson = "Inverse Simpson 1/D",
-              pielou = "Pielou J'")
-  if (name %in% names(labels)) labels[[name]] else name
+              pielou = "Pielou J'", simpson_unb = "Unbiased Simpson",
+              fisher = "Fisher's alpha")
+  if (name %in% names(labels)) return(labels[[name]])
+  scaled <- parse_scaled_metric(name)
+  if (!is.na(scaled$index)) {
+    return(paste0(if (scaled$index == "renyi") "Renyi" else "Tsallis",
+                  " (q = ", scaled$scale, ")"))
+  }
+  name
 }
