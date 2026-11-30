@@ -25,8 +25,8 @@ Two CSV files (or data frames), joined by image id:
 - **Counts:** one row per image, one column per taxon. The first column
   holds the image ids.
 - **Metadata:** one row per image, with the image id (`FileName`), seabed
-  area in m² (`Area_seabed_m2`) and a column for the strata, such as
-  `Substratum`. Other column names can be given to `read_counts()`.
+  area in m² (`Area_seabed_m2`) and one or more columns of strata. Other
+  column names can be given to `read_counts()`.
 
 ## Quick start
 
@@ -83,6 +83,9 @@ To use your own data, change the file paths at the top of the script.
   composite SU of several images pooled together.
 - **CV:** coefficient of variation of a metric across SUs, as a % of the
   mean.
+- **Stratum:** a group of images that share a tag in the metadata, such as
+  a substratum, habitat, depth band, site or observer. Any column can hold
+  strata, but they must already be groups (depth bands, not depths).
 - **Delta:** the smallest difference between strata to detect, as a % of
   the mean.
 

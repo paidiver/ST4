@@ -12,7 +12,7 @@ plot_data <- function() {
     Substratum = "sand"
   )
   select_stratum(read_counts(counts, metadata, data_citation = "Test images"),
-                 "sand")
+                 "sand", by = "Substratum")
 }
 
 # Runs a plot at a few device sizes and checks the text size is put back

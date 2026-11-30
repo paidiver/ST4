@@ -25,7 +25,7 @@ CV needs the most, so the survey should be designed for it.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(read_counts(counts_file, metadata_file), "sand")
+sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
 sus <- build_sample_units(sand, seed = 1)
 plot(sample_size_data(sus, delta = c(20, 40), metrics = c("richness",
                                                           "density")))

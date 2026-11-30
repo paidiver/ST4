@@ -57,7 +57,7 @@ images there are.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(read_counts(counts_file, metadata_file), "sand")
+sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
 
 curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 curves

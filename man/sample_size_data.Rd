@@ -60,7 +60,7 @@ to use a different number. If the data has fewer than 2 strata, the
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-x <- select_stratum(read_counts(counts_file, metadata_file), "hard")
+x <- select_stratum(read_counts(counts_file, metadata_file), "hard", by = "Substratum")
 sample_size_data(x, delta = c(40, 80),
                  metrics = c("richness", "density", "shannon"))
 }

@@ -14,6 +14,13 @@
 #'     number of images). [build_sample_units()] gives these, as an
 #'     `su_composite` object.
 #'
+#' * **Stratum**: a group of images that share a tag in the metadata. Any
+#'   column can hold the strata: substratum or habitat, but also depth band,
+#'   site, observer, weather or tide. Strata must already be groups in the
+#'   input (depth bands, not depths). SUs are built and compared within one
+#'   stratum, chosen with [select_stratum()]. The number of strata compared
+#'   sets the degrees of freedom in Equation 1.
+#'
 #' In one analysis each image is either its own SU or part of one composite
 #' SU, never both. Both kinds are `su_data` objects, so [su_metrics()],
 #' [metric_cv()] and [sample_size_data()] work on either. The number of

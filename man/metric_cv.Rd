@@ -43,6 +43,6 @@ single images than for composite sample units made of many images.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-x <- select_stratum(read_counts(counts_file, metadata_file), "hard")
+x <- select_stratum(read_counts(counts_file, metadata_file), "hard", by = "Substratum")
 metric_cv(x, c("richness", "density", "shannon"))
 }

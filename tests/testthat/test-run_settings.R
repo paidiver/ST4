@@ -16,7 +16,7 @@ test_that("settings of single images", {
   # No stratum selected yet, so no stratum settings
   expect_null(s$stratum)
 
-  s <- run_settings(select_stratum(x, "sand"))
+  s <- run_settings(select_stratum(x, "sand", by = "Substratum"))
   expect_equal(s$stratum_column, "Substratum")
   expect_equal(s$stratum, "sand")
   expect_equal(s$n_strata, 2L)
@@ -24,7 +24,7 @@ test_that("settings of single images", {
 })
 
 test_that("settings of composite SUs include how they were built", {
-  sand <- select_stratum(run_data(), "sand")
+  sand <- select_stratum(run_data(), "sand", by = "Substratum")
   sus <- build_sample_units(sand, type = "images", size = 2, seed = 3)
   s <- run_settings(sus)
   expect_equal(s$su_type, "images")
@@ -37,7 +37,7 @@ test_that("settings of composite SUs include how they were built", {
 })
 
 test_that("results carry the settings of the data they came from", {
-  sand <- select_stratum(run_data(), "sand")
+  sand <- select_stratum(run_data(), "sand", by = "Substratum")
   sus <- build_sample_units(sand, type = "images", size = 2, seed = 3)
 
   s <- run_settings(su_metrics(sus, c("richness", "abundance")))
@@ -70,7 +70,7 @@ test_that("settings of a sample size table", {
 })
 
 test_that("settings of curves include the seed", {
-  sand <- select_stratum(run_data(), "sand")
+  sand <- select_stratum(run_data(), "sand", by = "Substratum")
   curves <- su_curve(sand, "richness", times = 5, seed = 7)
   s <- run_settings(curves)
   expect_equal(s$times, 5)
@@ -82,7 +82,7 @@ test_that("settings of curves include the seed", {
 })
 
 test_that("printing lists every setting, and other objects give an error", {
-  sand <- select_stratum(run_data(), "sand")
+  sand <- select_stratum(run_data(), "sand", by = "Substratum")
   out <- capture.output(print(run_settings(sand)))
   expect_equal(out[1], "Run settings")
   expect_match(out, "Data citation +Test images", all = FALSE)

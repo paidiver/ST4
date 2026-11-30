@@ -32,7 +32,7 @@ size and seed used to build \code{sus}, as well as the power and alpha.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(read_counts(counts_file, metadata_file), "sand")
+sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
 sus <- build_sample_units(sand, type = "area", size = 150, seed = 1)
 run_settings(sus)
 

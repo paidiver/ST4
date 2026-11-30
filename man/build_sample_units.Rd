@@ -49,7 +49,7 @@ images. Counts and seabed area are summed over the images in each SU.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(read_counts(counts_file, metadata_file), "sand")
+sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
 
 # SUs of about 150 m² each
 sus <- build_sample_units(sand, seed = 1)
