@@ -29,10 +29,12 @@ Taxa with zero counts do not change richness or the diversity indices.
 
 Strata should already be groups in the input, such as depth bands rather
 than depths. A warning is given if the strata column holds numbers, or
-text that all reads as numbers, as each distinct value then counts as a
-stratum. If the numbers are codes, such as site 1, 4 and 7, the warning can
-be ignored, or the column made a factor first with \code{\link[=factor]{factor()}}. Observer
-columns are not checked.
+text that all reads as numbers, that look like measurements: decimals, or
+whole numbers that are mostly different from image to image. Whole numbers
+shared by many images (5 or more per value on average), such as site codes
+1, 4 and 7 or depth bands 100, 200 and 300, are taken as group codes and
+give no warning. To silence the warning for other codes, make the column a
+factor first with \code{\link[=factor]{factor()}}. Observer columns are not checked.
 }
 \examples{
 counts <- data.frame(
