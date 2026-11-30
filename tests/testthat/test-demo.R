@@ -38,10 +38,9 @@ test_that("the demo script runs from start to finish", {
                c("FileName", "richness", "density", "shannon"))
   expect_s3_class(env$sus, "su_composite")
   expect_s3_class(env$curves, "su_curve")
-  # The estimates table tracks the guess, single images and SUs
-  expect_equal(env$estimates$stage, c("Guess", "Single images", "Composite SUs"))
-  expect_equal(env$estimates$cv[1], env$guessed_cv)
-  expect_equal(env$n_needed, env$estimates$n_needed[3])
+  # The estimates table tracks single images and SUs
+  expect_equal(env$estimates$stage, c("Single images", "Composite SUs"))
+  expect_equal(env$n_needed, env$estimates$n_needed[2])
 })
 
 test_that("the BODC demo script runs from start to finish", {
@@ -50,7 +49,7 @@ test_that("the BODC demo script runs from start to finish", {
   expect_equal(env$one_stratum$settings$stratum, "KM1808")
   expect_s3_class(env$sus, "su_composite")
   expect_equal(env$sus$settings$sample_units$type, "images")
-  expect_equal(env$estimates$stage, c("Guess", "Single images", "Composite SUs"))
-  expect_equal(env$n_needed, env$estimates$n_needed[3])
+  expect_equal(env$estimates$stage, c("Single images", "Composite SUs"))
+  expect_equal(env$n_needed, env$estimates$n_needed[2])
   expect_match(env$survey$settings$data_citation, "doi:10.5285/5f9b8ce1")
 })

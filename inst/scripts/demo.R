@@ -1,8 +1,8 @@
 # ST4 demo script
 #
-# Shows how to use the package, step by step, the way a survey is usually
-# planned: start from a guess, then replace it with better estimates as the
-# data comes in. The estimates are tracked in a table as you go.
+# Shows how to use the package, step by step: work out the number of sample
+# units from single images, then from composite sample units of a chosen
+# size. The estimates are tracked in a table as you go.
 #
 # Edit the settings below and run the whole script. Then look at the results,
 # change the settings and run it again.
@@ -32,16 +32,11 @@ stratum_by <- "Substratum"
 # simpson, invsimpson, pielou. See ?su_metrics for how to add others.
 metrics <- c("richness", "density", "shannon")
 
-# For the number of sample units: your best guess at the coefficient of
-# variation (CV, %) of the metric, and the smallest difference between
-# strata you want to be able to detect (delta, % of the mean). The guess is
-# only a starting point. It is replaced by CVs from the data in steps 4 and 6.
-guessed_cv <- 25
-delta      <- 40
+# For the number of sample units: the smallest difference between strata you
+# want to be able to detect (delta, % of the mean)
+delta <- 40
 
-# The CVs (%) and deltas (%) to show in the table and heatmap. Your guessed CV
-# and delta should be in these lists, so they can be outlined on the heatmap.
-# Leave both out of sample_size_table() and set power = 0.9 and min_n = 2 to
+# The CVs (%) and deltas (%) to show in the table and heatmap. Leave both out of sample_size_table() and set power = 0.9 and min_n = 2 to
 # get Table 1 of Durden et al. (2016).
 table_cv    <- seq(10, 30, 5)
 table_delta <- c(20, 30, 40, 80, 100)
@@ -104,28 +99,17 @@ plot(image_metrics)
 
 # ---- 4. Number of sample units needed ----------------------------------------
 
-# Start from the guess. cv_estimate and n_needed are updated as better
-# estimates come in, and each one is added to the estimates table.
-cv_estimate <- guessed_cv
-n_needed <- sample_size(cv = cv_estimate, delta = delta,
-                        control = sample_size_settings)
-n_needed
-
-estimates <- data.frame(stage = "Guess", units = "not known yet",
-                        metric = "any", cv = cv_estimate, n_needed = n_needed)
-
-# The same for the range of CVs and deltas set above
+# Sample units needed for a range of CVs and deltas (Durden et al. 2016,
+# Eqn 1)
 needed <- sample_size_table(cv = table_cv, delta = table_delta,
                             control = sample_size_settings)
 needed
 
 # As a heatmap. Cells needing more than 10 sample units are greyed out, as in
-# the paper. Your guessed CV and delta are outlined, and the panel on the
-# right lists the settings used.
-plot(needed, max_shown = 10, highlight = c(cv = guessed_cv, delta = delta))
+# the paper.
+plot(needed, max_shown = 10)
 
-# Now replace the guess with CVs worked out from the data for each metric.
-# Different metrics vary by different amounts, so the survey should be
+# Now with CVs worked out from the data for each metric. Different metrics vary by different amounts, so the survey should be
 # designed for the one that needs the most sample units (the worst case).
 from_images <- sample_size_data(one_stratum, delta = delta, metrics = metrics,
                                control = sample_size_settings)
@@ -135,10 +119,11 @@ plot(from_images)
 worst <- which.max(from_images$cv)
 cv_estimate <- from_images$cv[worst]
 n_needed <- from_images[[paste0("n_delta_", delta)]][worst]
-estimates <- rbind(estimates, data.frame(
+# Each estimate is added to this table as it comes in
+estimates <- data.frame(
   stage = "Single images", units = "1 image", metric = from_images$metric[worst],
   cv = cv_estimate, n_needed = n_needed
-))
+)
 estimates
 
 # Single images vary a lot, so they need many sample units. Pooling images
@@ -205,7 +190,7 @@ estimates <- rbind(estimates, data.frame(
 
 # ---- 7. Survey plan ----------------------------------------------------------
 
-# How the estimates changed from the first guess to the SUs
+# How the estimates changed from single images to SUs
 estimates$cv <- round(estimates$cv, 1)
 estimates
 

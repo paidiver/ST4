@@ -1,9 +1,8 @@
 # ST4 demo script on real data from BODC
 #
 # The same steps as demo.R, on real seabed image annotations from the
-# abyssal Pacific (see ?bodc_data for the source and licence). Start from a
-# guess, then replace it with better estimates as the data comes in. The
-# estimates are tracked in a table as you go.
+# abyssal Pacific (see ?bodc_data for the source and licence). The estimates
+# are tracked in a table as you go.
 #
 # Limits of this data (see ?bodc_data):
 #   - No image areas are published, so each image is given 1 m². Density is
@@ -40,11 +39,9 @@ stratum_by <- "Survey"
 # simpson, invsimpson, pielou. See ?su_metrics for how to add others.
 metrics <- c("richness", "density", "shannon")
 
-# For the number of sample units: your best guess at the coefficient of
-# variation (CV, %) of the metric, and the smallest difference between
-# strata you want to be able to detect (delta, % of the mean)
-guessed_cv <- 25
-delta      <- 40
+# For the number of sample units: the smallest difference between strata you
+# want to be able to detect (delta, % of the mean)
+delta <- 40
 
 # The CVs (%) and deltas (%) to show in the table and heatmap
 table_cv    <- seq(10, 30, 5)
@@ -99,21 +96,13 @@ plot(image_metrics)
 
 # ---- 4. Number of sample units needed ----------------------------------------
 
-# Start from the guess
-cv_estimate <- guessed_cv
-n_needed <- sample_size(cv = cv_estimate, delta = delta,
-                        control = sample_size_settings)
-n_needed
-
-estimates <- data.frame(stage = "Guess", units = "not known yet",
-                        metric = "any", cv = cv_estimate, n_needed = n_needed)
-
+# Sample units needed for a range of CVs and deltas
 needed <- sample_size_table(cv = table_cv, delta = table_delta,
                             control = sample_size_settings)
 needed
-plot(needed, max_shown = 10, highlight = c(cv = guessed_cv, delta = delta))
+plot(needed, max_shown = 10)
 
-# Replace the guess with CVs from the images, and design for the worst case
+# CVs from the images, and design for the worst case
 from_images <- sample_size_data(one_stratum, delta = delta, metrics = metrics,
                                control = sample_size_settings)
 from_images
@@ -122,10 +111,10 @@ plot(from_images)
 worst <- which.max(from_images$cv)
 cv_estimate <- from_images$cv[worst]
 n_needed <- from_images[[paste0("n_delta_", delta)]][worst]
-estimates <- rbind(estimates, data.frame(
+estimates <- data.frame(
   stage = "Single images", units = "1 image", metric = from_images$metric[worst],
   cv = cv_estimate, n_needed = n_needed
-))
+)
 estimates
 
 
