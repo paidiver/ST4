@@ -1,8 +1,7 @@
-# Shared layout for the figures with one or more panels: a title in a rounded
-# box at the top, the panels in one or two columns inside a second rounded
-# box, an optional key under the panels and the package version along the
-# bottom.
-# Called by plot_figure(), which keeps the user's graphics settings.
+# Shared layout for the figures with one or more panels: plain base R panels
+# in one or two columns, the title above them, an optional key below them and
+# the package version along the bottom. Called by plot_figure(), which keeps
+# the user's graphics settings.
 #
 # `draw_panel(panel, bottom, top)` draws one panel. `bottom` and `top` say
 # whether it should draw the x axis below it and the second x axis above it.
@@ -20,11 +19,11 @@ draw_figure <- function(panels, draw_panel, main, key = NULL,
   cells[cells > k] <- 0
   cells <- rbind(0, cells, 0)
 
-  # Fixed-height strips above and below the panels, in lines of text, for the
-  # title, the x axes and the key. The panels share the rest of the height.
-  graphics::par(oma = c(1.3, 0, 0, 0))
-  strip_lines <- c(if (top_axis) 6 else 3,
-                   (if (shared_x) 3.6 else 0.6) + if (is.null(key)) 0 else 1.6)
+  # Outer margins, in lines of text: the version line and the key at the
+  # bottom, the title at the top. Fixed-height strips above and below the
+  # panels hold the shared x axes; the panels share the rest of the height.
+  graphics::par(oma = c(1.3 + if (is.null(key)) 0 else 1.8, 0, 2.5, 0))
+  strip_lines <- c(if (top_axis) 3.6 else 0.5, if (shared_x) 3.6 else 0.5)
   strip_cm <- strip_lines * graphics::par("cin")[2] * 2.54
   graphics::layout(cells,
                    heights = c(graphics::lcm(strip_cm[1]), rep(1, n_row),
@@ -41,57 +40,30 @@ draw_figure <- function(panels, draw_panel, main, key = NULL,
     draw_panel(panels[[i]], bottom = !shared_x || below == 0,
                top = top_axis && pos[1] == 2)
   }
-  figure_boxes(main)
+  graphics::mtext(main, side = 3, line = 0.8, outer = TRUE, font = 2,
+                  cex = 1.2)
   if (!is.null(key)) draw_key(key)
   plot_footer()
   invisible()
 }
 
-# Draws a key in one row, centred at the bottom of the panels box. Positions
-# are worked out in device units (ndc), then drawn from the current panel with
-# xpd = NA.
+# Draws a key in one row, centred under the panels, in the outer margin
+# above the version line. Positions are worked out in device units (ndc),
+# then drawn from the current panel with xpd = NA.
 draw_key <- function(key) {
   line <- graphics::par("csi") / graphics::par("din")[2] # in ndc
   old <- graphics::par(xpd = NA)
   on.exit(graphics::par(old))
   do.call(graphics::legend, c(
     list(x = graphics::grconvertX(0.5, "ndc", "user"),
-         y = graphics::grconvertY(1.5 * line, "ndc", "user"),
+         y = graphics::grconvertY(1.3 * line, "ndc", "user"),
          xjust = 0.5, yjust = 0, horiz = TRUE, bty = "n", cex = 0.8),
     key
   ))
 }
 
-# Draws the title in a rounded box at the top, and a rounded box around the
-# panels and their axes. Positions are worked out in device units (ndc), then
-# drawn from the current panel with xpd = NA.
-figure_boxes <- function(main) {
-  line <- graphics::par("csi") / graphics::par("din")[2] # in ndc
-  left <- 0.006
-  right <- 1 - 0.006
-  title_top <- 1 - 0.1 * line
-  title_bottom <- 1 - 2.5 * line
-  panels_top <- title_bottom - 0.4 * line
-  panels_bottom <- 1.4 * line
-
-  old <- graphics::par(xpd = NA)
-  on.exit(graphics::par(old))
-  ux <- function(x) graphics::grconvertX(x, "ndc", "user")
-  uy <- function(y) graphics::grconvertY(y, "ndc", "user")
-  r <- 0.6 * line * graphics::par("din")[2] / graphics::par("din")[1] *
-    diff(ux(c(0, 1)))
-  rounded_rect(ux(left), uy(panels_bottom), ux(right), uy(panels_top),
-               r = r, col = NA, border = "grey70")
-  rounded_rect(ux(left), uy(title_bottom), ux(right), uy(title_top),
-               r = r, col = "grey97", border = "grey70")
-  graphics::text(ux((left + right) / 2), uy((title_bottom + title_top) / 2),
-                 main, font = 2, cex = 1.2)
-}
-
-# Panel background: white plot region with faint grid lines at `h` and/or `v`
+# Panel background: faint grid lines at `h` and/or `v`
 panel_background <- function(h = NULL, v = NULL) {
-  usr <- graphics::par("usr")
-  graphics::rect(usr[1], usr[3], usr[2], usr[4], col = "white", border = NA)
   if (!is.null(h)) graphics::abline(h = h, col = "grey92")
   if (!is.null(v)) graphics::abline(v = v, col = "grey92")
 }
