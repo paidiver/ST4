@@ -160,10 +160,6 @@ curves
 # number of images instead.
 plot(curves)
 
-# All the metrics in one panel, each as a % of its value at the last step.
-# The metric that takes longest to reach 100% needs the biggest SUs.
-plot(curves, compare = TRUE, x_axis = c("images", "area"))
-
 # Decision: read the SU size off the curves, in the units of su_type. Here
 # the curves have mostly flattened out and the bands narrowed by about
 # 150 m². Change this and run the steps below again to compare sizes.
