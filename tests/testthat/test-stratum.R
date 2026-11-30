@@ -98,8 +98,43 @@ test_that("numeric strata warn, as they may not be groups (#111)", {
                  "`Depth` holds numbers \\(6 distinct values\\)")
   # The selection still runs
   expect_equal(rownames(y$comm), "t1")
-  # Text that all reads as numbers warns too
+  # Text that all reads as numbers warns too, when it isn't shared by many
+  # images: here 3 site codes over 6 images, 2 images each
   expect_warning(select_stratum(x, "4", by = "Site"), "`Site` holds numbers")
+})
+
+# 30 images with numeric strata of different kinds (#124)
+numbers_data <- function() {
+  counts <- data.frame(image = paste0("t", 1:30), a = rep(1:3, 10))
+  metadata <- data.frame(
+    FileName = paste0("t", 1:30),
+    Area_seabed_m2 = 7,
+    Site = rep(c(1, 4, 7), 10),                   # 10 images per code
+    Site_text = rep(c("1", "4", "7"), 10),        # same, read as text
+    Band = rep(c(100, 200, 300), each = 10),      # depth bands
+    Depth = 350 + 1:30,                           # whole metres, all different
+    Depth_dec = rep(c(350.5, 412.2, 488.9), 10)   # decimals, repeated
+  )
+  read_counts(counts, metadata)
+}
+
+test_that("whole numbers shared by many images are taken as codes (#124)", {
+  x <- numbers_data()
+  # 30 images / 3 values = 10 per value, at least 5: codes, no warning
+  expect_no_warning(y <- select_stratum(x, 4, by = "Site"))
+  expect_equal(nrow(y$comm), 10)
+  expect_no_warning(select_stratum(x, "4", by = "Site_text"))
+  expect_no_warning(select_stratum(x, 200, by = "Band"))
+})
+
+test_that("decimals and mostly-unique numbers still warn (#124)", {
+  x <- numbers_data()
+  # 30 images / 30 values = 1 per value: measurements
+  expect_warning(select_stratum(x, 351, by = "Depth"),
+                 "`Depth` holds numbers \\(30 distinct values\\)")
+  # Decimals warn even when repeated
+  expect_warning(select_stratum(x, 350.5, by = "Depth_dec"),
+                 "`Depth_dec` holds numbers")
 })
 
 test_that("factor and observer columns give no warning", {
