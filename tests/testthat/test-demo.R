@@ -41,6 +41,8 @@ test_that("the demo script runs from start to finish", {
   # The estimates table tracks single images and SUs
   expect_equal(env$estimates$stage, c("Single images", "Composite SUs"))
   expect_equal(env$n_needed, env$estimates$n_needed[2])
+  # The settings behind the final estimate
+  expect_equal(run_settings(env$from_sus)$su_size, env$su_size)
 })
 
 test_that("the BODC demo script runs from start to finish", {

@@ -183,6 +183,7 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
             data = describe_data(x), stratum = describe_stratum(x),
             n_images = n,
             data_citation = x$settings$data_citation,
+            data_settings = data_settings(x), seed = seed,
             class = c("su_curve", "data.frame"))
 }
 
@@ -237,7 +238,7 @@ print.su_curve <- function(x, ...) {
     df[-1] <- lapply(df[-1], signif, 4)
     attr(df, "settings") <- attr(df, "data") <- NULL
     attr(df, "data_citation") <- attr(df, "stratum") <- NULL
-    attr(df, "n_images") <- NULL
+    attr(df, "n_images") <- attr(df, "data_settings") <- attr(df, "seed") <- NULL
     cat("\n", name, "\n", sep = "")
     print(df, row.names = FALSE)
   }

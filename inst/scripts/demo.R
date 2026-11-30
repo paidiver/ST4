@@ -203,6 +203,11 @@ cat(n_needed, " SUs per stratum, each about ", round(images_per_su),
     "That is about ", ceiling(n_needed * images_per_su), " images and ",
     round(n_needed * area_per_su), " m² of seabed per stratum.\n", sep = "")
 
+# Every setting behind the final estimate: how the SUs were built, and the
+# power and alpha used. Take one out with $, e.g. run_settings(sus)$seed.
+run_settings(sus)
+run_settings(from_sus)
+
 
 # ---- Coming later ------------------------------------------------------------
 # These steps will be added as the package grows:
