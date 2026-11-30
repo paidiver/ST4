@@ -7,6 +7,13 @@
 #' All taxa are kept, including any with no individuals in the chosen stratum.
 #' Taxa with zero counts do not change richness or the diversity indices.
 #'
+#' Strata should already be groups in the input, such as depth bands rather
+#' than depths. A warning is given if the strata column holds numbers, or
+#' text that all reads as numbers, as each distinct value then counts as a
+#' stratum. If the numbers are codes, such as site 1, 4 and 7, the warning can
+#' be ignored, or the column made a factor first with [factor()]. Observer
+#' columns are not checked.
+#'
 #' @param x An `su_images` object from [read_counts()].
 #' @param stratum The stratum to keep, for example `"sand"`.
 #' @param by Name of the metadata column that holds the strata.
@@ -42,6 +49,7 @@ select_stratum <- function(x, stratum, by = "Substratum") {
   }
 
   values <- x$meta[[by]]
+  check_categorical(values, by)
   keep <- !is.na(values) & values == stratum
   if (!any(keep)) {
     stop("No images with ", by, " = \"", stratum, "\". Strata in the data: ",
@@ -59,4 +67,24 @@ select_stratum <- function(x, stratum, by = "Substratum") {
   # Number of strata in the data, for sample_size_data()
   out$settings$n_strata <- length(unique(values[!is.na(values)]))
   out
+}
+
+# Warns if a strata column looks like measurements rather than groups: it
+# holds numbers, or text that all reads as numbers. Observer columns are left
+# alone, as observers are often numbered.
+check_categorical <- function(values, column) {
+  if (grepl("observer", column, ignore.case = TRUE)) return(invisible())
+  if (is.factor(values) || is.logical(values)) return(invisible())
+  v <- values[!is.na(values)]
+  numeric_text <- is.character(v) && length(v) > 0 &&
+    !anyNA(suppressWarnings(as.numeric(v)))
+  if (is.numeric(values) || numeric_text) {
+    warning("Strata column `", column, "` holds numbers (",
+            length(unique(v)), " distinct values). Strata should be groups, ",
+            "such as depth bands, not measurements. If the numbers are codes, ",
+            "ignore this or make the column a factor first, e.g. ",
+            "metadata$", column, " <- factor(metadata$", column, ").",
+            call. = FALSE)
+  }
+  invisible()
 }
