@@ -233,6 +233,10 @@ sample_size_data <- function(x, delta, metrics = "richness",
 
 #' @export
 print.sample_size_data <- function(x, ...) {
+  if (!is_whole_result(x, c("settings", "delta"),
+                       c("metric", "mean", "sd", "cv"))) {
+    return(print_plain(x, ...))
+  }
   s <- attr(x, "settings")
   delta <- attr(x, "delta")
   cat("Sample units required per stratum, from survey data\n")

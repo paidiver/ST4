@@ -319,3 +319,18 @@ test_that("new metrics work in curves, CVs and sample sizes", {
   expect_equal(metric_label("renyi_2"), "Renyi (q = 2)")
   expect_equal(metric_label("fisher"), "Fisher's alpha")
 })
+
+test_that("column subsets of results print as plain tables (#128)", {
+  x <- select_stratum(synthetic_survey(), "hard")
+  cv <- metric_cv(x, c("richness", "density"))
+  out <- capture.output(print(cv[, c("metric", "cv")]))
+  expect_match(out[1], "metric +cv")
+  n <- sample_size_data(x, delta = 40, metrics = c("richness", "density"))
+  expect_no_error(capture.output(print(n[, c("metric", "n_delta_40")])))
+  curves <- su_curve(x, "richness", times = 5, seed = 1)
+  out <- capture.output(print(curves[1:3, c("images", "median")]))
+  expect_length(out, 4)
+  # Whole results and row subsets still print the full way
+  expect_match(capture.output(print(curves[1:3, ]))[1],
+               "Sample unit size curves")
+})
