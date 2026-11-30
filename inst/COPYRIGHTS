@@ -22,8 +22,9 @@ inst/extdata/bodc_labels.csv
   Licence: Creative Commons Attribution 4.0 International (CC BY 4.0),
   https://creativecommons.org/licenses/by/4.0/
 
-  Changed: annotations converted to counts per image and label, a subset of
-  annotations kept, and metadata added. See ?bodc_data and
+  Changed: the interobserver comparison kept (reviewer labels for both
+  observers' finds), annotations converted to counts per image, observer and
+  label, and metadata added. See ?bodc_data and
   data-raw/bodc_data.R.
 
 inst/extdata/synthetic_counts.csv

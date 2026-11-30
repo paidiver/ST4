@@ -106,3 +106,23 @@ test_that("each plot is on its own page, not drawn over the last one (#71)", {
   n_pages <- sum(grepl("/Type /Page$|/Type /Page ", pdf_text, useBytes = TRUE))
   expect_equal(n_pages, length(plots) + 1)
 })
+
+test_that("the CV plot key names strata when the unit counts match (#101)", {
+  x <- read_counts(
+    system.file("extdata", "bodc_counts.csv", package = "ST4"),
+    system.file("extdata", "bodc_metadata.csv", package = "ST4"))
+  o1 <- metric_cv(select_stratum(x, "Observer 1", by = "Observer"), "richness")
+  o2 <- metric_cv(select_stratum(x, "Observer 2", by = "Observer"), "richness")
+  file <- withr::local_tempfile(fileext = ".pdf")
+  grDevices::pdf(file, compress = FALSE)
+  plot(o1, o2)
+  grDevices::dev.off()
+  pdf_text <- readLines(file, warn = FALSE)
+  # Both have 82 images, so the key gives the strata. Kerning splits the
+  # text in the PDF, e.g. [(Obser) -30 (v) 25 (er = Obser) -30 (v) 25 (er 1)]
+  key <- grep("er = Obser", pdf_text, value = TRUE, useBytes = TRUE)
+  expect_length(key, 2)
+  expect_match(key[1], "er 1\\)")
+  expect_match(key[2], "er 2\\)")
+  expect_false(any(grepl("82 images", pdf_text, useBytes = TRUE)))
+})

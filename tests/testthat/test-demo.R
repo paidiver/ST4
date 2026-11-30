@@ -48,7 +48,10 @@ test_that("the demo script runs from start to finish", {
 test_that("the BODC demo script runs from start to finish", {
   env <- run_demo("demo_bodc.R")
   expect_true(all(grepl("no individuals", env$warnings)))
-  expect_equal(env$one_stratum$settings$stratum, "KM1808")
+  # Observers as strata (#101)
+  expect_equal(env$one_stratum$settings$stratum, "Observer 1")
+  expect_equal(env$one_stratum$settings$n_strata, 2L)
+  expect_equal(env$other$settings$stratum, "Observer 2")
   expect_s3_class(env$sus, "su_composite")
   expect_equal(env$sus$settings$sample_units$type, "images")
   expect_equal(env$estimates$stage, c("Single images", "Composite SUs"))
