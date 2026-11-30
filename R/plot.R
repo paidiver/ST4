@@ -110,11 +110,6 @@ draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels,
   graphics::plot.window(xlim = c(0.5, length(delta) + 0.5),
                         ylim = c(0.5, length(cv) + 0.5), xaxs = "i", yaxs = "i")
 
-  # Rounded boxes behind the title and behind the heatmap with its axes and
-  # key. White behind the heatmap so its palest cells still stand out.
-  margin_box(left = 4.2, right = 0.4, bottom = -3, top = 3.9, col = "white")
-  margin_box(left = 4.2, right = 0.4, bottom = 4.3, top = 5.9)
-
   # Grey background first, so greyed (NA) cells show through the heatmap
   graphics::rect(0.5, 0.5, length(delta) + 0.5, length(cv) + 0.5,
                  col = "grey85", border = NA)
@@ -158,66 +153,20 @@ draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels,
   invisible()
 }
 
-# A rectangle with rounded corners, drawn as a polygon. The corner radius is
-# a share of the plot width and is scaled to look round in the plot's aspect
-# ratio.
-rounded_rect <- function(x0, y0, x1, y1, r = 0.06, col = NA, border = "black",
-                         n = 10) {
-  usr <- graphics::par("usr")
-  pin <- graphics::par("pin")
-  # Data units per inch on each axis, so the corners are circles, not ovals
-  ry <- r * (diff(usr[3:4]) / pin[2]) / (diff(usr[1:2]) / pin[1])
-  r <- min(r, (x1 - x0) / 2)
-  ry <- min(ry, (y1 - y0) / 2)
-
-  corner <- function(cx, cy, from) {
-    a <- seq(from, from + pi / 2, length.out = n)
-    list(x = cx + r * cos(a), y = cy + ry * sin(a))
-  }
-  parts <- list(
-    corner(x1 - r, y1 - ry, 0),          # top right
-    corner(x0 + r, y1 - ry, pi / 2),     # top left
-    corner(x0 + r, y0 + ry, pi),         # bottom left
-    corner(x1 - r, y0 + ry, 3 * pi / 2)  # bottom right
-  )
-  graphics::polygon(unlist(lapply(parts, `[[`, "x")),
-                    unlist(lapply(parts, `[[`, "y")),
-                    col = col, border = border)
-}
-
-# A rounded box partly in the plot margins, placed in lines of text from the
-# edges of the plot region: `left` and `right` lines out from the sides,
-# `bottom` and `top` lines above the top edge (negative is below the bottom
-# edge for `bottom`).
-margin_box <- function(left, right, bottom, top, col = "grey97",
-                       border = "grey70") {
-  usr <- graphics::par("usr")
-  pin <- graphics::par("pin")
-  line_in <- graphics::par("csi") # height of a line of text, in inches
-  per_line_x <- line_in * diff(usr[1:2]) / pin[1]
-  per_line_y <- line_in * diff(usr[3:4]) / pin[2]
-
-  y0 <- if (bottom < 0) usr[3] + bottom * per_line_y else
-    usr[4] + bottom * per_line_y
-  old <- graphics::par(xpd = NA)
-  on.exit(graphics::par(old))
-  rounded_rect(usr[1] - left * per_line_x, y0,
-               usr[2] + right * per_line_x, usr[4] + top * per_line_y,
-               r = 0.6 * per_line_x, col = col, border = border)
-}
-
 # Small grey line along the bottom of the whole figure: optional `text` on the
 # left (the method, for the heatmap) and the package version on the right.
-# Needs an outer margin at the bottom (par(oma)).
+# Needs an outer margin at the bottom (par(oma)). Drawn on the last line of
+# that margin, below anything else in it, such as a key.
 plot_footer <- function(text = NULL) {
   pkg <- utils::packageName()
   size <- 0.65 * graphics::par("cex") # mtext() sizes are absolute
+  line <- graphics::par("oma")[1] - 1.1
   if (!is.null(text)) {
-    graphics::mtext(text, side = 1, line = 0.2, outer = TRUE, adj = 0.005,
+    graphics::mtext(text, side = 1, line = line, outer = TRUE, adj = 0.005,
                     cex = size, col = "grey45")
   }
   graphics::mtext(paste(pkg, utils::packageVersion(pkg)), side = 1,
-                  line = 0.2, outer = TRUE, adj = 0.995, cex = size,
+                  line = line, outer = TRUE, adj = 0.995, cex = size,
                   col = "grey45")
 }
 
