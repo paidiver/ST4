@@ -61,6 +61,22 @@ Every setting has a default. Change one by giving it to the function, such
 as `power = 0.8`, or see them all with `sample_size_control()`,
 `sample_unit_control()` and `su_curve_control()`.
 
+## Splitting images between observers
+
+Before annotation, `assign_observers()` shares images out between observers,
+evenly within each tag, so no observer gets all of one stratum:
+
+```r
+metadata <- read.csv("metadata.csv")
+out <- assign_observers(metadata, tags = c("sand", "coarse"), observers = 2,
+                        seed = 1)
+out                    # images per observer and tag
+write.csv(out, "observer_split.csv", row.names = FALSE)
+```
+
+Set `share = TRUE` to give every observer some of the same images, for
+comparing observers.
+
 ## Demos
 
 Two scripts walk through every step. Copy one to your working folder, then
