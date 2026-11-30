@@ -183,7 +183,7 @@ test_that("print shows the settings and a few rows per metric", {
   expect_output(print(out), "density")
 })
 
-test_that("plot works in any window size and with each axis choice", {
+test_that("plot works at any device size and with each axis choice", {
   out <- suppressWarnings(
     su_curve(curve_data(), c("richness", "density", "shannon", "simpson"),
              times = 20, seed = 1)
@@ -192,8 +192,7 @@ test_that("plot works in any window size and with each axis choice", {
     grDevices::pdf(NULL, width = size[1], height = size[2])
     expect_no_error(plot(out))
     expect_no_error(plot(out, metrics = "richness", x_axis = "images"))
-    expect_no_error(plot(out, x_axis = c("images", "area"),
-                         settings_panel = FALSE))
+    expect_no_error(plot(out, x_axis = c("images", "area")))
     expect_equal(graphics::par("cex"), 1)
     grDevices::dev.off()
   }

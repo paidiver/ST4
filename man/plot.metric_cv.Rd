@@ -4,13 +4,7 @@
 \alias{plot.metric_cv}
 \title{Plot the coefficient of variation of each metric}
 \usage{
-\method{plot}{metric_cv}(
-  x,
-  y = NULL,
-  main = "Variation of each metric",
-  settings_panel = TRUE,
-  ...
-)
+\method{plot}{metric_cv}(x, y = NULL, main = "Variation of each metric", ...)
 }
 \arguments{
 \item{x}{A \code{metric_cv} object from \code{\link[=metric_cv]{metric_cv()}}.}
@@ -20,8 +14,6 @@ metrics in \code{x} are shown.}
 
 \item{main}{Plot title.}
 
-\item{settings_panel}{Show the run settings panel on the right.}
-
 \item{...}{Not used.}
 }
 \value{
@@ -29,8 +21,8 @@ metrics in \code{x} are shown.}
 }
 \description{
 Draws a bar for the coefficient of variation (CV) of each metric from
-\code{\link[=metric_cv]{metric_cv()}}. The metric with the highest CV is the worst case, and needs
-the most sample units. Its bar is outlined.
+\code{\link[=metric_cv]{metric_cv()}}. The metric with the highest CV needs the most sample
+units.
 }
 \details{
 Give a second \code{\link[=metric_cv]{metric_cv()}} result as \code{y} to compare the two, for example

@@ -43,7 +43,7 @@ summary(sand)
 metrics <- c("richness", "density", "shannon")
 summary(su_metrics(sand, metrics))
 
-# 3. Number of SUs needed, from a guessed CV or from the data
+# 3. Number of SUs needed: for set CVs, then from the data
 sample_size(cv = 25, delta = 40)
 plot(sample_size_table())
 plot(sample_size_data(sand, delta = 40, metrics = metrics))

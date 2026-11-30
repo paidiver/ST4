@@ -10,9 +10,6 @@
   col = NULL,
   max_shown = NULL,
   main = "Sample units required per stratum",
-  strata = NULL,
-  highlight = NULL,
-  settings_panel = TRUE,
   ...
 )
 }
@@ -34,19 +31,6 @@ cells are greyed out, unless \code{max_n} is set and cells need more.}
 
 \item{main}{Plot title.}
 
-\item{strata}{Optional names of the strata you plan to compare, such as
-\code{c("sand", "hard")}. Only used as a label in the settings panel. There
-must be one name per stratum the table was made for (\code{n_strata} in
-\code{\link[=sample_size_control]{sample_size_control()}}).}
-
-\item{highlight}{Optional CV and delta to mark, such as
-\code{c(cv = 20, delta = 40)}, for example your guessed CV and the difference
-you want to detect. The matching cell is outlined, and the panel shows
-the sample units needed. Values that are not in the table's grid are
-still worked out and shown in the panel, but no cell is outlined.}
-
-\item{settings_panel}{Show the run settings panel on the right.}
-
 \item{...}{Other graphical arguments passed on to \code{\link[graphics:image]{graphics::image()}}.}
 }
 \value{
@@ -57,21 +41,11 @@ Draws a \code{\link[=sample_size_table]{sample_size_table()}} as a heatmap with 
 along the top, laid out like Table 1 of Durden et al. (2016). Each cell
 shows the number of SUs required per stratum. Cells are coloured by bins
 of SUs needed, darker for more, so a table running from 3 to several
-hundred SUs still shows clear steps.
-}
-\details{
-A panel on the right lists the settings the table was made with, so a saved
-plot explains itself.
+hundred SUs still shows clear steps. A key under the table gives the bins.
 }
 \examples{
 plot(sample_size_table(), max_shown = 10)
 
 # Durden's split: 10 or fewer SUs against more than 10
 plot(sample_size_table(), breaks = 10, col = c("lightblue", "grey60"))
-
-# Name the strata you plan to compare
-plot(sample_size_table(), strata = c("sand", "hard"))
-
-# Mark your guessed CV and the difference you want to detect
-plot(sample_size_table(), highlight = c(cv = 20, delta = 40))
 }

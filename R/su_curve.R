@@ -248,8 +248,8 @@ print.su_curve <- function(x, ...) {
 #'
 #' Draws one panel per metric from [su_curve()]. The line is the median over
 #' the random orders of images and the shaded band holds the middle of them
-#' (95% by default). A panel on the right lists the settings used, and the
-#' data citation is shown along the bottom.
+#' (95% by default). A key under the panels says what the line and band
+#' show.
 #'
 #' The sample unit size can be shown as seabed area, number of individuals or
 #' number of images. Give one to use along the bottom, or two to add
@@ -261,7 +261,6 @@ print.su_curve <- function(x, ...) {
 #' @param x_axis Size measures for the bottom axis and, optionally, the top
 #'   axis: `"area"`, `"individuals"` or `"images"`.
 #' @param main Plot title.
-#' @param settings_panel Show the run settings panel on the right.
 #' @param ... Other graphical arguments passed on to [graphics::lines()] for
 #'   the median lines, such as `lwd`.
 #'
@@ -281,8 +280,7 @@ print.su_curve <- function(x, ...) {
 #' @export
 plot.su_curve <- function(x, metrics = NULL,
                           x_axis = c("area", "individuals"),
-                          main = "Sample unit size curves",
-                          settings_panel = TRUE, ...) {
+                          main = "Sample unit size curves", ...) {
   s <- attr(x, "settings")
   sizes <- c("area", "individuals", "images")
   if (!is.character(x_axis) || !length(x_axis) %in% 1:2 ||
@@ -303,28 +301,23 @@ plot.su_curve <- function(x, metrics = NULL,
          lower = df$lower, upper = df$upper)
   })
 
-  items <- NULL
-  if (settings_panel) {
-    items <- c(
-      "Stratum" = attr(x, "stratum"),
-      "Images in data" = attr(x, "n_images"),
-      "Random orders" = s$times,
-      "Replacement" = if (s$replace) "yes" else "no",
-      "Images drawn" = paste("up to", s$max_images),
-      "Line" = "median",
-      "Band" = paste0("middle ", 100 * s$band, "% of orders")
-    )
-  }
+  key <- list(legend = c("median", paste0("middle ", 100 * s$band,
+                                           "% of ", s$times, " random orders")),
+              col = c(curve_line_colour, NA), lwd = c(2, NA),
+              fill = c(NA, curve_band_colour), border = NA)
   line_args <- list(...)
   draw_panel <- function(p, bottom, top) {
     draw_su_curve_panel(p, x_axis, line_args, bottom, top)
   }
 
-  plot_figure(panels, draw_panel, main = main, items = items,
-              footer = paste("Data:", attr(x, "data_citation")),
+  plot_figure(panels, draw_panel, main = main,
+              key = key,
               top_axis = length(x_axis) == 2)
   invisible(x)
 }
+
+curve_line_colour <- "#08306B"
+curve_band_colour <- grDevices::adjustcolor("#2C7FB8", alpha.f = 0.25)
 
 draw_su_curve_panel <- function(p, x_axis, line_args, bottom, top) {
   xv <- p$size[[x_axis[1]]]
@@ -337,9 +330,9 @@ draw_su_curve_panel <- function(p, x_axis, line_args, bottom, top) {
 
   ok <- is.finite(p$lower) & is.finite(p$upper)
   graphics::polygon(c(xv[ok], rev(xv[ok])), c(p$lower[ok], rev(p$upper[ok])),
-                    col = grDevices::adjustcolor("#2C7FB8", alpha.f = 0.25),
-                    border = NA)
-  do.call(graphics::lines, c(list(xv, p$median, col = "#08306B", lwd = 2),
+                    col = curve_band_colour, border = NA)
+  do.call(graphics::lines, c(list(xv, p$median, col = curve_line_colour,
+                                  lwd = 2),
                              line_args))
   graphics::axis(2, at = pretty(ylim, 3), las = 1)
   graphics::box(col = "grey60")
