@@ -161,45 +161,27 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
 
   old <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(old))
-
-  # Start the page outside recordGraphics(), so R clears the previous plot
-  # from its record (see figure_regions()). Then draw inside recordGraphics()
-  # so that when a plot viewer redraws the plot at a new size (as VS Code and
-  # RStudio do), the drawing code runs again. The boxes, text size and panel
-  # spacing depend on the window size, so replaying the old drawing commands
-  # would put them in the wrong place.
-  graphics::plot.new()
-  grDevices::recordGraphics(
-    draw_sample_size_plot(
-      z = z, cv = cv, delta = delta, greyed = greyed, colours = col,
-      labels = labels, text_col = text_col,
-      hl_col = hl_col, hl_row = hl_row, hl_y = hl_y, main = main,
-      items = items, key = key,
-      highlighted = !is.null(highlight), image_args = dots
-    ),
-    list(z = z, cv = cv, delta = delta, greyed = greyed, col = col,
-         labels = labels, text_col = text_col,
-         hl_col = hl_col, hl_row = hl_row, hl_y = hl_y, main = main,
-         items = items, key = key,
-         highlight = highlight, dots = dots),
-    getNamespace("ST4")
+  draw_sample_size_plot(
+    z = z, cv = cv, delta = delta, greyed = greyed, colours = col,
+    labels = labels, text_col = text_col,
+    hl_col = hl_col, hl_row = hl_row, hl_y = hl_y, main = main,
+    items = items, key = key,
+    highlighted = !is.null(highlight), image_args = dots
   )
 
   invisible(x)
 }
 
-# Draws the whole heatmap figure. Everything that depends on the window size
-# is worked out here, so it is right every time the plot is redrawn.
+# Draws the whole heatmap figure
 draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels, text_col, hl_col, hl_row, hl_y,
                                   main, items, key,
                                   highlighted, image_args) {
-  # Outer margin at the bottom for the footer
+  # Outer margin at the bottom for the footer, and the settings panel on the
+  # right if there is one
   graphics::par(oma = c(1.3, 0, 0, 0))
-  regions <- figure_regions(matrix(1:2, nrow = 1), c(4, 1.3), 1)
-  scale_to_window()
+  if (!is.null(items)) graphics::layout(matrix(1:2, nrow = 1), widths = c(4, 1.3))
   graphics::par(mar = c(1.6, 4.5, 6.5, 1))
 
-  use_region(if (is.null(items)) c(0, 1, 0, 1) else regions[[1]])
   graphics::plot.new()
   graphics::plot.window(xlim = c(0.5, length(delta) + 0.5),
                         ylim = c(0.5, length(cv) + 0.5), xaxs = "i", yaxs = "i")
@@ -257,7 +239,6 @@ draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels, text_co
                     "Rohlf (1995), for assumed CVs. No survey data used."))
 
   if (!is.null(items)) {
-    use_region(regions[[2]])
     draw_settings_panel(items,
                         highlight = if (highlighted) "Highlighted",
                         key = key)
@@ -398,22 +379,6 @@ plot_footer <- function(text) {
                   col = "grey45")
 }
 
-
-# Scales all text and margins with the size of the plot window, so a big
-# window looks like a larger copy of the plot and a small one like a smaller
-# copy. The plot is laid out for 9 by 5.75 inches. The scale is kept between
-# 0.75 and 1.6 so text stays readable.
-scale_to_window <- function() {
-  # Margin lines are measured in lines of text, so changing cex scales the
-  # margins too. Setting mex as well would scale them twice.
-  graphics::par(cex = window_scale())
-}
-
-window_scale <- function() {
-  din <- graphics::par("din")
-  scale <- min(din[1] / 9, din[2] / 5.75)
-  min(max(scale, 0.75), 1.6)
-}
 
 # Labels for the colour bins: "3", "4-5", ..., ">100". The first bin starts
 # at 1, so it is "up to" its break unless that is 1.
