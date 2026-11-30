@@ -30,7 +30,6 @@ plot.su_metrics <- function(x, metrics = NULL,
     list(label = metric_label(name), values = x[[name]], unit = unit)
   })
   plot_figure(panels, draw_histogram_panel, main = main,
-              footer = paste("Data:", attr(x, "data_citation")),
               key = list(legend = "mean", col = mean_line_colour, lwd = 2),
               shared_x = FALSE)
   invisible(x)
@@ -129,7 +128,6 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
                 metrics = vapply(x$metric, metric_label, character(1)),
                 colours = colours, xlab = "CV (%)")
   plot_figure(list(panel), draw_bar_panel, main = main,
-              footer = paste("Data:", attr(x, "data_citation")),
               key = list(legend = names_used, fill = colours, border = NA),
               mar_left = 6.5)
   invisible(x)
@@ -175,7 +173,6 @@ plot.sample_size_data <- function(x,
                 metrics = vapply(x$metric, metric_label, character(1)),
                 colours = colours, xlab = "Sample units needed per stratum")
   plot_figure(list(panel), draw_bar_panel, main = main,
-              footer = paste("Data:", attr(x, "data_citation")),
               key = list(legend = paste0("delta ", delta, "%"),
                          fill = colours, border = NA),
               mar_left = 6.5)

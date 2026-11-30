@@ -24,7 +24,7 @@ library(ST4)
 counts_file   <- system.file("extdata", "bodc_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "bodc_metadata.csv", package = "ST4")
 
-# Shown on every result. CC BY 4.0: the data creators and BODC must be
+# Shown in every printout. CC BY 4.0: the data creators and BODC must be
 # credited.
 data_citation <- paste(
   "Durden, Bingo and Putts (2026), BODC,",

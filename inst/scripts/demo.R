@@ -20,7 +20,7 @@ library(ST4)
 counts_file   <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv", package = "ST4")
 
-# Describe or cite your data. This is shown on every result, so it is always
+# Describe or cite your data. This is shown in every printout, so it is always
 # clear where the data came from.
 data_citation <- "Synthetic example data from the ST4 package (made-up values)"
 

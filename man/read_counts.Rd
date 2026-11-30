@@ -24,8 +24,8 @@ metadata.}
 
 \item{data_citation}{Free text describing or citing the data, such as
 \code{"Haig Fras AUV survey 2012, Benoist et al. (2019)"}. It is carried
-through every later step and shown in printouts and plots, so results
-always say where the data came from. It cannot be left empty.}
+through every later step and shown in printouts, so results always say
+where the data came from. It cannot be left empty.}
 }
 \value{
 An \code{su_images} object, with class \code{c("su_images", "su_data")}:

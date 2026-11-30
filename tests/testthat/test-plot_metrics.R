@@ -67,6 +67,25 @@ test_that("helpers split the data description", {
                matrix(c("12.3%", "NA")))
 })
 
+test_that("plots don't show the data citation (#103)", {
+  # plot_data() is cited as "Test images". Draw every plot of it to an
+  # uncompressed PDF, where the text drawn can be read back.
+  x <- plot_data()
+  curves <- suppressWarnings(su_curve(x, "richness", times = 10, seed = 1))
+  file <- withr::local_tempfile(fileext = ".pdf")
+  grDevices::pdf(file, compress = FALSE)
+  plot(suppressWarnings(su_metrics(x, "richness")))
+  plot(metric_cv(x, "richness"))
+  plot(sample_size_data(x, delta = 50))
+  plot(curves)
+  grDevices::dev.off()
+  pdf_text <- readLines(file, warn = FALSE)
+  # Kerning can split a string in the PDF, e.g. [(Data: T) 120 (est images)]
+  expect_false(any(grepl("Data:|est images", pdf_text, useBytes = TRUE)))
+  # The package version is still drawn
+  expect_true(any(grepl("ST4", pdf_text, useBytes = TRUE)))
+})
+
 test_that("each plot is on its own page, not drawn over the last one (#71)", {
   x <- plot_data()
   curves <- suppressWarnings(su_curve(x, c("richness", "abundance"),

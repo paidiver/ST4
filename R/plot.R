@@ -152,8 +152,7 @@ draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels,
     key
   ))
 
-  # No survey data goes into this table, so the footer gives the equation
-  # that made it instead of a data citation
+  # The footer gives the equation that made the table
   plot_footer(paste("Made with Durden et al. (2016) Eqn 1, from Sokal &",
                     "Rohlf (1995), for assumed CVs. No survey data used."))
   invisible()
@@ -207,15 +206,16 @@ margin_box <- function(left, right, bottom, top, col = "grey97",
                r = 0.6 * per_line_x, col = col, border = border)
 }
 
-# Small grey line along the bottom of the whole figure: `text` on the left
-# (the data citation for plots of data, or the method for the heatmap) and the
-# package version on the right. Needs an outer margin at the bottom
-# (par(oma)).
-plot_footer <- function(text) {
+# Small grey line along the bottom of the whole figure: optional `text` on the
+# left (the method, for the heatmap) and the package version on the right.
+# Needs an outer margin at the bottom (par(oma)).
+plot_footer <- function(text = NULL) {
   pkg <- utils::packageName()
   size <- 0.65 * graphics::par("cex") # mtext() sizes are absolute
-  graphics::mtext(text, side = 1, line = 0.2, outer = TRUE, adj = 0.005,
-                  cex = size, col = "grey45")
+  if (!is.null(text)) {
+    graphics::mtext(text, side = 1, line = 0.2, outer = TRUE, adj = 0.005,
+                    cex = size, col = "grey45")
+  }
   graphics::mtext(paste(pkg, utils::packageVersion(pkg)), side = 1,
                   line = 0.2, outer = TRUE, adj = 0.995, cex = size,
                   col = "grey45")

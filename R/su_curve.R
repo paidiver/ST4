@@ -311,7 +311,7 @@ plot.su_curve <- function(x, metrics = NULL,
   }
 
   plot_figure(panels, draw_panel, main = main,
-              footer = paste("Data:", attr(x, "data_citation")), key = key,
+              key = key,
               top_axis = length(x_axis) == 2)
   invisible(x)
 }

@@ -1,6 +1,7 @@
 # Shared layout for the figures with one or more panels: a title in a rounded
 # box at the top, the panels in one or two columns inside a second rounded
-# box, an optional key under the panels and a footer along the bottom.
+# box, an optional key under the panels and the package version along the
+# bottom.
 # Called by plot_figure(), which keeps the user's graphics settings.
 #
 # `draw_panel(panel, bottom, top)` draws one panel. `bottom` and `top` say
@@ -10,7 +11,7 @@
 # `top_axis = TRUE` to leave room above the panels for a second x axis.
 # `key`, if given, is a list of arguments for graphics::legend(), drawn in
 # one row under the panels.
-draw_figure <- function(panels, draw_panel, main, footer, key = NULL,
+draw_figure <- function(panels, draw_panel, main, key = NULL,
                         shared_x = TRUE, top_axis = FALSE, mar_left = 4.5) {
   k <- length(panels)
   n_col <- if (k <= 3) 1 else 2
@@ -42,7 +43,7 @@ draw_figure <- function(panels, draw_panel, main, footer, key = NULL,
   }
   figure_boxes(main)
   if (!is.null(key)) draw_key(key)
-  plot_footer(footer)
+  plot_footer()
   invisible()
 }
 
@@ -96,10 +97,10 @@ panel_background <- function(h = NULL, v = NULL) {
 }
 
 # Draws a figure with draw_figure(), keeping the user's graphics settings
-plot_figure <- function(panels, draw_panel, main, footer, key = NULL,
+plot_figure <- function(panels, draw_panel, main, key = NULL,
                         shared_x = TRUE, top_axis = FALSE, mar_left = 4.5) {
   old <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(old))
-  draw_figure(panels, draw_panel, main = main, footer = footer, key = key,
+  draw_figure(panels, draw_panel, main = main, key = key,
               shared_x = shared_x, top_axis = top_axis, mar_left = mar_left)
 }
