@@ -227,6 +227,7 @@ sample_size_data <- function(x, delta, metrics = "richness",
             n_strata_from_data = from_data, data = attr(out, "data"),
             data_citation = attr(out, "data_citation"),
             n_total = attr(out, "n_total"),
+            data_settings = attr(out, "data_settings"),
             class = c("sample_size_data", "data.frame"))
 }
 
@@ -248,6 +249,7 @@ print.sample_size_data <- function(x, ...) {
   attr(df, "data_citation") <- NULL
   attr(df, "n_total") <- NULL
   attr(df, "n_strata_from_data") <- NULL
+  attr(df, "data_settings") <- NULL
   df$mean <- signif(df$mean, 4)
   df$sd <- signif(df$sd, 4)
   df$cv <- round(df$cv, 1)

@@ -169,3 +169,7 @@ images_per_su <- mean(sus$meta$n_images)
 cat(n_needed, " SUs per stratum, each about ", round(images_per_su),
     " images.\n", "That is about ", ceiling(n_needed * images_per_su),
     " images per stratum.\n", sep = "")
+
+# Every setting behind the final estimate
+run_settings(sus)
+run_settings(from_sus)

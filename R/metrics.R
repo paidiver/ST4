@@ -90,6 +90,7 @@ su_metrics <- function(x, metrics = "richness", ...) {
   structure(out, data = describe_data(x), stratum = describe_stratum(x),
             unit = x$settings$unit,
             data_citation = x$settings$data_citation,
+            data_settings = data_settings(x),
             class = c("su_metrics", "data.frame"))
 }
 
@@ -296,6 +297,7 @@ metric_cv <- function(x, metrics = "richness", ...) {
   structure(do.call(rbind, rows), data = describe_data(x),
             n_total = nrow(x$comm),
             data_citation = x$settings$data_citation,
+            data_settings = data_settings(x),
             class = c("metric_cv", "data.frame"))
 }
 
@@ -308,6 +310,7 @@ print.metric_cv <- function(x, ...) {
   attr(df, "data") <- NULL
   attr(df, "data_citation") <- NULL
   attr(df, "n_total") <- NULL
+  attr(df, "data_settings") <- NULL
   df$mean <- signif(df$mean, 4)
   df$sd <- signif(df$sd, 4)
   df$cv <- round(df$cv, 1)
