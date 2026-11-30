@@ -4,13 +4,7 @@
 \alias{plot.su_metrics}
 \title{Plot the metrics for each unit}
 \usage{
-\method{plot}{su_metrics}(
-  x,
-  metrics = NULL,
-  main = "Metrics for each unit",
-  settings_panel = TRUE,
-  ...
-)
+\method{plot}{su_metrics}(x, metrics = NULL, main = "Metrics for each unit", ...)
 }
 \arguments{
 \item{x}{A \code{su_metrics} object from \code{\link[=su_metrics]{su_metrics()}}.}
@@ -18,8 +12,6 @@
 \item{metrics}{Metrics to plot. Defaults to all of them.}
 
 \item{main}{Plot title.}
-
-\item{settings_panel}{Show the run settings panel on the right.}
 
 \item{...}{Not used.}
 }

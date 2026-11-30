@@ -9,7 +9,6 @@
 #' @param x A `su_metrics` object from [su_metrics()].
 #' @param metrics Metrics to plot. Defaults to all of them.
 #' @param main Plot title.
-#' @param settings_panel Show the run settings panel on the right.
 #' @param ... Not used.
 #'
 #' @return `x`, invisibly.
@@ -22,8 +21,7 @@
 #' plot(su_metrics(hard, c("richness", "density", "shannon")))
 #' @export
 plot.su_metrics <- function(x, metrics = NULL,
-                            main = "Metrics for each unit",
-                            settings_panel = TRUE, ...) {
+                            main = "Metrics for each unit", ...) {
   check_metrics_shown(metrics, names(x)[-1])
   if (is.null(metrics)) metrics <- names(x)[-1]
   unit <- attr(x, "unit")
@@ -31,16 +29,10 @@ plot.su_metrics <- function(x, metrics = NULL,
   panels <- lapply(metrics, function(name) {
     list(label = metric_label(name), values = x[[name]], unit = unit)
   })
-  items <- NULL
-  if (settings_panel) {
-    items <- c("Stratum" = attr(x, "stratum"),
-               "Units" = paste(nrow(x), unit),
-               "Bars" = paste("number of", unit),
-               "Orange line" = "mean of each metric")
-  }
-  plot_figure(panels, draw_histogram_panel, main = main, items = items,
+  plot_figure(panels, draw_histogram_panel, main = main,
               footer = paste("Data:", attr(x, "data_citation")),
-              shared_x = FALSE, highlight = "Orange line")
+              key = list(legend = "mean", col = highlight_colour, lwd = 2),
+              shared_x = FALSE)
   invisible(x)
 }
 
@@ -98,7 +90,6 @@ draw_histogram_panel <- function(p, bottom, top) {
 #' @param y Optional second `metric_cv` object to compare with `x`. Only the
 #'   metrics in `x` are shown.
 #' @param main Plot title.
-#' @param settings_panel Show the run settings panel on the right.
 #' @param ... Not used.
 #'
 #' @return `x`, invisibly.
@@ -117,7 +108,7 @@ draw_histogram_panel <- function(p, bottom, top) {
 #' plot(images, sus)
 #' @export
 plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
-                           settings_panel = TRUE, ...) {
+                           ...) {
   series <- list(x)
   if (!is.null(y)) {
     if (!inherits(y, "metric_cv")) {
@@ -131,28 +122,15 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
   colours <- c("#2C7FB8", "#9ECAE1")[seq_along(series)]
   worst <- vapply(series, function(s) worst_metric(s, x$metric), integer(1))
 
-  key <- NULL
-  items <- NULL
-  if (settings_panel) {
-    names_used <- vapply(series, function(s) describe_units(attr(s, "data")),
-                         character(1))
-    items <- c("Stratum" = describe_data_stratum(attr(x, "data")),
-               "Data" = names_used[1])
-    if (!is.null(y)) items <- c(items, "Compared with" = names_used[2])
-    items <- c(items, "Worst case" = paste0(
-      paste0(names_used, ": ", ifelse(is.na(worst), "none", x$metric[worst]),
-             collapse = "\n"),
-      "\nHighest CV, outlined in orange"
-    ))
-    key <- list(labels = names_used, colours = colours, type = "box")
-  }
+  names_used <- vapply(series, function(s) describe_units(attr(s, "data")),
+                       character(1))
   panel <- list(values = values, labels = format_bar_values(values, "%"),
                 metrics = vapply(x$metric, metric_label, character(1)),
                 colours = colours, worst = worst,
                 xlab = "CV (%)")
-  plot_figure(list(panel), draw_bar_panel, main = main, items = items,
-              footer = paste("Data:", attr(x, "data_citation")), key = key,
-              mar_left = 6.5, highlight = "Worst case")
+  plot_figure(list(panel), draw_bar_panel, main = main,
+              footer = paste("Data:", attr(x, "data_citation")),
+              key = bar_key(names_used, colours), mar_left = 6.5)
   invisible(x)
 }
 
@@ -165,7 +143,6 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
 #'
 #' @param x A `sample_size_data` object from [sample_size_data()].
 #' @param main Plot title.
-#' @param settings_panel Show the run settings panel on the right.
 #' @param ... Not used.
 #'
 #' @return `x`, invisibly.
@@ -181,7 +158,7 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
 #' @export
 plot.sample_size_data <- function(x,
                                   main = "Sample units needed per metric",
-                                  settings_panel = TRUE, ...) {
+                                  ...) {
   s <- attr(x, "settings")
   delta <- attr(x, "delta")
   values <- vapply(delta, function(d) as.numeric(x[[paste0("n_delta_", d)]]),
@@ -195,30 +172,23 @@ plot.sample_size_data <- function(x,
                                        "Blues 3"))[-1]
   worst <- worst_metric(x, x$metric)
 
-  key <- NULL
-  items <- NULL
-  if (settings_panel) {
-    items <- c("Stratum" = describe_data_stratum(attr(x, "data")),
-               "Data" = describe_units(attr(x, "data")),
-               "Strata compared" = paste0(s$n_strata,
-                 if (isTRUE(attr(x, "n_strata_from_data"))) " (from data)"),
-               "Alpha" = s$alpha,
-               "Power" = s$power,
-               "Min n" = s$min_n,
-               "Worst case" = if (is.na(worst)) "none" else
-                 paste0(x$metric[worst], " (CV ", round(x$cv[worst], 1),
-                        "%)\nHighest CV, outlined in orange"))
-    key <- list(labels = paste0("delta ", delta, "%"), colours = colours,
-                type = "box")
-  }
   panel <- list(values = values, labels = labels,
                 metrics = vapply(x$metric, metric_label, character(1)),
                 colours = colours, worst = rep(worst, length(delta)),
                 xlab = "Sample units needed per stratum")
-  plot_figure(list(panel), draw_bar_panel, main = main, items = items,
-              footer = paste("Data:", attr(x, "data_citation")), key = key,
-              mar_left = 6.5, highlight = "Worst case")
+  plot_figure(list(panel), draw_bar_panel, main = main,
+              footer = paste("Data:", attr(x, "data_citation")),
+              key = bar_key(paste0("delta ", delta, "%"), colours),
+              mar_left = 6.5)
   invisible(x)
+}
+
+# Key for the bar plots: one filled box per series, then the orange outline
+# that marks the worst case
+bar_key <- function(labels, colours) {
+  list(legend = c(labels, "worst case (highest CV)"),
+       fill = c(colours, NA),
+       border = c(rep(NA, length(colours)), highlight_colour))
 }
 
 # Horizontal bars, one group per metric from the top down and one bar per

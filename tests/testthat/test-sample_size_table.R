@@ -56,29 +56,11 @@ test_that("plot draws without error and returns the table", {
   expect_error(plot(tab, max_shown = 0), "max_shown")
 })
 
-test_that("plot shows the run settings panel, and can hide it", {
+test_that("plot leaves the layout as it was", {
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off())
-  tab <- sample_size_table()
-
-  expect_no_error(plot(tab, max_shown = 10))
-  expect_no_error(plot(tab, settings_panel = FALSE))
-  # The two-panel layout is undone afterwards, so the next plot is normal
-  plot(tab)
+  plot(sample_size_table(), max_shown = 10)
   expect_equal(graphics::par("mfrow"), c(1, 1))
-})
-
-test_that("plot takes names for the strata compared", {
-  grDevices::pdf(NULL)
-  on.exit(grDevices::dev.off())
-  tab <- sample_size_table()
-
-  expect_no_error(plot(tab, strata = c("sand", "hard")))
-  expect_no_error(plot(tab, strata = c("hard + coarse", "sand + hard")))
-  # The table was made for 2 strata, so 3 names do not fit
-  expect_error(plot(tab, strata = c("sand", "hard", "coarse")),
-               "n_strata = 3")
-  expect_error(plot(tab, strata = 1:2), "names")
 })
 
 test_that("plot highlights a CV and delta", {
@@ -87,9 +69,10 @@ test_that("plot highlights a CV and delta", {
   tab <- sample_size_table()
 
   # On the grid: CV 20 is a row and delta 40 a column of the default table
-  expect_no_error(plot(tab, highlight = c(cv = 20, delta = 40)))
-  # Off the grid: still allowed, the panel shows the worked-out value
-  expect_no_error(plot(tab, highlight = c(delta = 33, cv = 22)))
+  expect_silent(plot(tab, highlight = c(cv = 20, delta = 40)))
+  # Off the grid: still allowed, with a message saying no cell is outlined
+  expect_message(plot(tab, highlight = c(delta = 33, cv = 22)),
+                 "not both in the table")
   expect_error(plot(tab, highlight = c(20, 40)), "cv = 20, delta = 40")
   expect_error(plot(tab, highlight = c(cv = -1, delta = 40)), "highlight")
 })
@@ -100,9 +83,9 @@ test_that("plot draws the crosshair and colour key in all cases", {
   tab <- sample_size_table()
 
   # Only the CV is on the grid (row 20), the delta is not: row band only
-  expect_no_error(plot(tab, highlight = c(cv = 20, delta = 33)))
+  expect_message(plot(tab, highlight = c(cv = 20, delta = 33)))
   # Only the delta is on the grid (column 40): column band only
-  expect_no_error(plot(tab, highlight = c(cv = 22, delta = 40)))
+  expect_message(plot(tab, highlight = c(cv = 22, delta = 40)))
   # Colour key with and without greyed-out cells, and with every cell greyed
   expect_no_error(plot(tab))
   expect_no_error(plot(tab, max_shown = 10))

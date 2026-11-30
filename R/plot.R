@@ -4,10 +4,7 @@
 #' along the top, laid out like Table 1 of Durden et al. (2016). Each cell
 #' shows the number of SUs required per stratum. Cells are coloured by bins
 #' of SUs needed, darker for more, so a table running from 3 to several
-#' hundred SUs still shows clear steps.
-#'
-#' A panel on the right lists the settings the table was made with, so a saved
-#' plot explains itself.
+#' hundred SUs still shows clear steps. A key under the table gives the bins.
 #'
 #' @param x A `sample_size_table` object from [sample_size_table()].
 #' @param breaks Upper end of each colour bin, in SUs needed, from low to
@@ -21,16 +18,11 @@
 #'   coloured. Durden et al. (2016) grey out cells above 10. By default no
 #'   cells are greyed out, unless `max_n` is set and cells need more.
 #' @param main Plot title.
-#' @param strata Optional names of the strata you plan to compare, such as
-#'   `c("sand", "hard")`. Only used as a label in the settings panel. There
-#'   must be one name per stratum the table was made for (`n_strata` in
-#'   [sample_size_control()]).
 #' @param highlight Optional CV and delta to mark, such as
 #'   `c(cv = 20, delta = 40)`, for example your guessed CV and the difference
-#'   you want to detect. The matching cell is outlined, and the panel shows
-#'   the sample units needed. Values that are not in the table's grid are
-#'   still worked out and shown in the panel, but no cell is outlined.
-#' @param settings_panel Show the run settings panel on the right.
+#'   you want to detect. The matching cell is outlined and its row and column
+#'   are shaded. If the CV or delta is not in the table's grid, a message says
+#'   so; use [sample_size()] to work it out.
 #' @param ... Other graphical arguments passed on to [graphics::image()].
 #'
 #' @return `x`, invisibly.
@@ -41,17 +33,13 @@
 #' # Durden's split: 10 or fewer SUs against more than 10
 #' plot(sample_size_table(), breaks = 10, col = c("lightblue", "grey60"))
 #'
-#' # Name the strata you plan to compare
-#' plot(sample_size_table(), strata = c("sand", "hard"))
-#'
 #' # Mark your guessed CV and the difference you want to detect
 #' plot(sample_size_table(), highlight = c(cv = 20, delta = 40))
 #' @export
 plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
                                    col = NULL, max_shown = NULL,
                                    main = "Sample units required per stratum",
-                                   strata = NULL, highlight = NULL,
-                                   settings_panel = TRUE, ...) {
+                                   highlight = NULL, ...) {
   s <- attr(x, "settings")
   if (!is.null(highlight)) {
     if (!is.numeric(highlight) || length(highlight) != 2 ||
@@ -60,15 +48,6 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
            "`c(cv = 20, delta = 40)`.", call. = FALSE)
     }
     check_positive(highlight, "highlight")
-  }
-  if (!is.null(strata)) {
-    if (!is.character(strata) || anyNA(strata) ||
-        length(strata) != s$n_strata) {
-      stop("`strata` must give ", s$n_strata, " names, one per stratum the ",
-           "table was made for. To compare ", length(strata), " strata, ",
-           "make the table with n_strata = ", length(strata), ".",
-           call. = FALSE)
-    }
   }
   if (!is.numeric(breaks) || length(breaks) == 0 || anyNA(breaks) ||
       any(breaks < 1) || any(breaks != round(breaks)) ||
@@ -107,19 +86,15 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
   # Where the highlighted CV and delta sit in the grid (NA if not there).
   # Rows are flipped, so the smallest CV is at the top.
   hl_col <- hl_row <- hl_y <- NA
-  highlight_text <- NULL
   if (!is.null(highlight)) {
     hl_col <- match(highlight[["delta"]], as.numeric(delta))
     hl_row <- match(highlight[["cv"]], as.numeric(cv))
     hl_y <- length(cv) - hl_row + 1
-    on_grid <- !is.na(hl_col) && !is.na(hl_row)
-    n_needed <- sample_size(highlight[["cv"]], highlight[["delta"]],
-                            control = s)
-    highlight_text <- paste0(
-      "CV ", highlight[["cv"]], "%, delta ", highlight[["delta"]], "%\n",
-      if (is.na(n_needed)) paste0("> ", s$max_n) else n_needed, " SUs",
-      if (on_grid) "\nOutlined in orange" else "\n(not on the grid)"
-    )
+    if (is.na(hl_col) || is.na(hl_row)) {
+      message("CV ", highlight[["cv"]], "% and delta ", highlight[["delta"]],
+              "% are not both in the table, so no cell is outlined. ",
+              "sample_size() gives the SUs needed.")
+    }
   }
 
   # Cell labels, with white text on dark colours
@@ -128,33 +103,17 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
   dark <- colSums(grDevices::col2rgb(col) * c(0.299, 0.587, 0.114)) < 140
   text_col <- ifelse(!is.na(z) & dark[pmax(1, z)], "white", "black")
 
-  items <- NULL
-  key <- NULL
-  if (settings_panel) {
-    items <- c(
-      "Source" = "Eqn 1, set CVs",
-      "Survey data" = "not used",
-      "Strata compared" = if (is.null(strata)) s$n_strata else
-        paste0(s$n_strata, ": ", paste(strata, collapse = ", ")),
-      "Alpha" = s$alpha,
-      "Power" = s$power,
-      "Min n" = s$min_n,
-      "Max n" = if (is.infinite(s$max_n)) "no limit" else s$max_n,
-      "Greyed out" = if (is.null(max_shown)) "none" else paste0("> ", max_shown)
-    )
-    if (!is.null(highlight)) items <- c(items, "Highlighted" = highlight_text)
-    # Bins starting above max_shown are always greyed out, so leave them out
-    lower <- c(1, utils::head(breaks, -1) + 1, breaks[length(breaks)] + 1)
-    used <- if (is.null(max_shown)) seq_len(n_bins) else
-      which(lower <= max_shown)
-    key <- list(title = "SUs needed", labels = bin_labels(breaks)[used],
-                colours = col[used], type = "box")
-    if (any(greyed)) {
-      key$labels <- c(key$labels, paste0(
-        "Grey: >", if (is.null(max_shown)) s$max_n else max_shown
-      ))
-      key$colours <- c(key$colours, "grey85")
-    }
+  # Key of the bins. Bins starting above max_shown are always greyed out, so
+  # leave them out.
+  lower <- c(1, utils::head(breaks, -1) + 1, breaks[length(breaks)] + 1)
+  used <- if (is.null(max_shown)) seq_len(n_bins) else
+    which(lower <= max_shown)
+  key <- list(legend = bin_labels(breaks)[used], fill = col[used])
+  if (any(greyed)) {
+    key$legend <- c(key$legend, paste0(
+      ">", if (is.null(max_shown)) s$max_n else max_shown
+    ))
+    key$fill <- c(key$fill, "grey85")
   }
 
   dots <- list(...) # extra arguments for image()
@@ -164,9 +123,8 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
   draw_sample_size_plot(
     z = z, cv = cv, delta = delta, greyed = greyed, colours = col,
     labels = labels, text_col = text_col,
-    hl_col = hl_col, hl_row = hl_row, hl_y = hl_y, main = main,
-    items = items, key = key,
-    highlighted = !is.null(highlight), image_args = dots
+    hl_col = hl_col, hl_row = hl_row, hl_y = hl_y, main = main, key = key,
+    image_args = dots
   )
 
   invisible(x)
@@ -174,22 +132,18 @@ plot.sample_size_table <- function(x, breaks = c(3, 5, 10, 20, 50, 100),
 
 # Draws the whole heatmap figure
 draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels, text_col, hl_col, hl_row, hl_y,
-                                  main, items, key,
-                                  highlighted, image_args) {
-  # Outer margin at the bottom for the footer, and the settings panel on the
-  # right if there is one
-  graphics::par(oma = c(1.3, 0, 0, 0))
-  if (!is.null(items)) graphics::layout(matrix(1:2, nrow = 1), widths = c(4, 1.3))
-  graphics::par(mar = c(1.6, 4.5, 6.5, 1))
+                                  main, key, image_args) {
+  # Outer margin at the bottom for the footer, and room under the heatmap for
+  # the key
+  graphics::par(oma = c(1.3, 0, 0, 0), mar = c(3.4, 4.5, 6.5, 1))
 
   graphics::plot.new()
   graphics::plot.window(xlim = c(0.5, length(delta) + 0.5),
                         ylim = c(0.5, length(cv) + 0.5), xaxs = "i", yaxs = "i")
 
-  # Rounded boxes behind the title and behind the heatmap with its axes. Their
-  # tops and bottoms line up with the settings panel. White behind the
-  # heatmap so its palest cells still stand out.
-  margin_box(left = 4.2, right = 0.4, bottom = -0.6, top = 3.9, col = "white")
+  # Rounded boxes behind the title and behind the heatmap with its axes and
+  # key. White behind the heatmap so its palest cells still stand out.
+  margin_box(left = 4.2, right = 0.4, bottom = -3, top = 3.9, col = "white")
   margin_box(left = 4.2, right = 0.4, bottom = 4.3, top = 5.9)
 
   # Grey background first, so greyed (NA) cells show through the heatmap
@@ -233,78 +187,28 @@ draw_sample_size_plot <- function(z, cv, delta, greyed, colours, labels, text_co
                    border = highlight_colour, lwd = 4)
   }
 
+  # Key of the bins, in one row under the heatmap
+  old <- graphics::par(xpd = NA)
+  on.exit(graphics::par(old))
+  line_y <- graphics::par("csi") * diff(graphics::par("usr")[3:4]) /
+    graphics::par("pin")[2] # height of a line of text, in plot units
+  do.call(graphics::legend, c(
+    list(x = mean(graphics::par("usr")[1:2]),
+         y = graphics::par("usr")[3] - 0.3 * line_y, xjust = 0.5, yjust = 1,
+         horiz = TRUE, bty = "n", cex = 0.8, border = "grey60",
+         title = "SUs needed per stratum"),
+    key
+  ))
+
   # No survey data goes into this table, so the footer gives the equation
   # that made it instead of a data citation
   plot_footer(paste("Made with Durden et al. (2016) Eqn 1, from Sokal &",
                     "Rohlf (1995), for assumed CVs. No survey data used."))
-
-  if (!is.null(items)) {
-    draw_settings_panel(items,
-                        highlight = if (highlighted) "Highlighted",
-                        key = key)
-  }
   invisible()
 }
 
-# Colour for highlighted cells and their entry in the settings panel
+# Colour for highlighted cells, worst cases and means
 highlight_colour <- "#E8590C"
-
-# Draws a boxed list of run settings filling the current plot region, like a
-# legend. `items` is a named vector: names are labels, values are settings.
-# Items named in `highlight` get their label in the highlight colour.
-# `key`, if given, is drawn at the bottom: a list with `labels`, `colours`,
-# `type` and optionally `title`, drawn as a key of lines or boxes (see
-# draw_entry_key()).
-draw_settings_panel <- function(items, title = "Run settings",
-                                highlight = NULL, key = NULL) {
-  # Small top margin so the panel runs from the top of the title down to the
-  # bottom of the plot
-  graphics::par(mar = c(1, 0.5, 0.6, 1))
-  graphics::plot.new()
-  graphics::plot.window(xlim = c(0, 1), ylim = c(0, 1), xaxs = "i",
-                        yaxs = "i")
-
-  # Long values wrap onto extra lines so they stay inside the box. A "\n" in
-  # a value starts a new line.
-  values <- lapply(items, function(v) {
-    parts <- strsplit(paste(format(v), collapse = ", "), "\n", fixed = TRUE)
-    unlist(lapply(parts[[1]], strwrap, width = 18))
-  })
-  # Same spacing as the loop below: title, then per setting a label and its
-  # value lines, with a gap between settings and a margin under the last one.
-  # Lines get closer together if needed so the box fits the plot height.
-  height_in_lines <- 2 + sum(0.85 * lengths(values)) +
-    1.15 * (length(items) - 1) + 0.7
-  # Spacing is set in lines of text, not as a share of the panel height, so
-  # it stays the same however big the window is. `text_line` is the height of
-  # one line of text in panel units (the panel runs from 0 to 1).
-  text_line <- graphics::par("csi") / graphics::par("pin")[2]
-  # Room at the bottom for the colour key
-  key_h <- text_line * key_lines(key)
-  line_h <- min(1.3 * text_line, (0.99 - key_h) / height_in_lines)
-  top <- 1
-  rounded_rect(0.01, 0.002, 0.99, top - 0.002, col = "grey97",
-               border = "grey70")
-  graphics::text(0.06, top - line_h * 0.8, title, adj = c(0, 0.5), font = 2,
-                 cex = 0.85)
-
-  # Each setting: label in grey, value below in black
-  y <- top - line_h * 2
-  for (i in seq_along(items)) {
-    label_col <- if (names(items)[i] %in% highlight) highlight_colour else
-      "grey35"
-    graphics::text(0.06, y, names(items)[i], adj = c(0, 0.5), cex = 0.7,
-                   col = label_col, font = if (label_col == "grey35") 1 else 2)
-    for (line in values[[i]]) {
-      y <- y - line_h * 0.85
-      graphics::text(0.06, y, line, adj = c(0, 0.5), cex = 0.8)
-    }
-    y <- y - line_h * 1.15
-  }
-
-  if (!is.null(key)) draw_entry_key(key, text_line)
-  invisible()
-}
 
 # Axis labels with one optional label (at position `hl`) in bold orange
 draw_axis_labels <- function(side, at, labels, hl, ...) {

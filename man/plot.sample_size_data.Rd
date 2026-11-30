@@ -4,14 +4,12 @@
 \alias{plot.sample_size_data}
 \title{Plot the sample units needed for each metric}
 \usage{
-\method{plot}{sample_size_data}(x, main = "Sample units needed per metric", settings_panel = TRUE, ...)
+\method{plot}{sample_size_data}(x, main = "Sample units needed per metric", ...)
 }
 \arguments{
 \item{x}{A \code{sample_size_data} object from \code{\link[=sample_size_data]{sample_size_data()}}.}
 
 \item{main}{Plot title.}
-
-\item{settings_panel}{Show the run settings panel on the right.}
 
 \item{...}{Not used.}
 }

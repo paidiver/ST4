@@ -38,8 +38,7 @@ test_that("plot of su_metrics works", {
   m <- suppressWarnings(su_metrics(plot_data(), c("richness", "density",
                                                   "shannon", "invsimpson")))
   expect_plots(function() plot(m))
-  expect_plots(function() plot(m, metrics = "richness",
-                               settings_panel = FALSE))
+  expect_plots(function() plot(m, metrics = "richness"))
   expect_error(plot(m, metrics = "pielou"), "not in the results")
 })
 
