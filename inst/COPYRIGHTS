@@ -28,5 +28,8 @@ inst/extdata/bodc_labels.csv
 
 inst/extdata/synthetic_counts.csv
 inst/extdata/synthetic_metadata.csv
+inst/extdata/synthetic_ifdo_images.xlsx
+inst/extdata/synthetic_ifdo_annotations.xlsx
+inst/extdata/synthetic_ifdo_labels.xlsx
 
   Made-up values, part of the package (Apache License 2.0).

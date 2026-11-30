@@ -35,6 +35,45 @@
 #' @name synthetic_data
 NULL
 
+#' Synthetic example data in iFDO format
+#'
+#' The synthetic data (see [synthetic_data]) laid out as real annotated image
+#' data is shared: image metadata in the iFDO metadata template and
+#' annotations and labels in the BODC v3 submission templates. For testing
+#' how ST4 reads iFDO data. None of the values come from a real survey.
+#'
+#' * `synthetic_ifdo_images.xlsx`: sheet `Event items`, one row per image
+#'   with `image-filename`, `image-datetime`, `image-latitude`,
+#'   `image-longitude`, `image-area-square-meter` and three strata columns:
+#'   `StratumType1` (substratum), `StratumType2` (habitat) and `StratumType3`
+#'   (a site code stored as a number: 1, 4 or 7). Sheet `Event header` holds
+#'   the image set details.
+#' * `synthetic_ifdo_annotations.xlsx`: sheet `annotation-attributes`, one row
+#'   per annotation. Each image was annotated by Observer 1 or Observer 2
+#'   (dealt out in turn within each substratum), and every annotation was
+#'   then reviewed, so each individual has two rows: the observer's label
+#'   (creator `"Observer 1"`) and the reviewer's (creator
+#'   `"Reviewer identification (found by Observer 1)"`). Sheet
+#'   `annotation-set-attributes` holds the annotation set details.
+#' * `synthetic_ifdo_labels.xlsx`: sheet `label-attributes`, the 40 labels
+#'   in the label set. Sheet `label-set-attributes` holds the label set
+#'   details.
+#'
+#' Only the fields ST4 needs are filled in, as in real example data. As in
+#' each template, the first rows of a sheet describe the columns and the data
+#' rows start with an empty first cell.
+#'
+#' The reviewer labels give back `synthetic_counts.csv` exactly. About 8% of
+#' the observers' own labels are a different taxon, and a few are not in the
+#' label set (`"taxon_99"` and the typo `"Taxon_05"`). Images with no
+#' individuals are in the image file but have no annotations. The files are
+#' made by `data-raw/synthetic_ifdo.R`.
+#'
+#' @examples
+#' system.file("extdata", "synthetic_ifdo_images.xlsx", package = "ST4")
+#' @name synthetic_ifdo
+NULL
+
 # Builds the synthetic data. Called by data-raw/synthetic_data.R, and by the
 # tests to check the shipped files can be rebuilt exactly.
 make_synthetic_data <- function(seed = 2026) {
