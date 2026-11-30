@@ -26,6 +26,13 @@ usually the step after \code{\link[=read_counts]{read_counts()}}.
 \details{
 All taxa are kept, including any with no individuals in the chosen stratum.
 Taxa with zero counts do not change richness or the diversity indices.
+
+Strata should already be groups in the input, such as depth bands rather
+than depths. A warning is given if the strata column holds numbers, or
+text that all reads as numbers, as each distinct value then counts as a
+stratum. If the numbers are codes, such as site 1, 4 and 7, the warning can
+be ignored, or the column made a factor first with \code{\link[=factor]{factor()}}. Observer
+columns are not checked.
 }
 \examples{
 counts <- data.frame(

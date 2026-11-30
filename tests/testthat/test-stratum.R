@@ -72,3 +72,40 @@ test_that("stops on bad input", {
   expect_error(select_stratum(x, "sand", by = "Depth"), "`Depth` not found")
   expect_error(select_stratum(data.frame(), "sand"), "su_data")
 })
+
+# Metadata with strata columns of different kinds
+coded_data <- function() {
+  counts <- data.frame(image = paste0("t", 1:6), a = c(2, 0, 1, 4, 1, 3))
+  metadata <- data.frame(
+    FileName = paste0("t", 1:6),
+    Area_seabed_m2 = 7,
+    Substratum = c("hard", "sand", "sand", "hard", "sand", "hard"),
+    Depth = c(350, 412, 488, 351, 530, 602),
+    Site = c("1", "4", "7", "1", "4", "7"),
+    Observer = c(1, 2, 1, 2, 1, 2)
+  )
+  metadata$Site_factor <- factor(metadata$Site)
+  read_counts(counts, metadata)
+}
+
+test_that("text strata give no warning", {
+  expect_no_warning(select_stratum(coded_data(), "sand", by = "Substratum"))
+})
+
+test_that("numeric strata warn, as they may not be groups (#111)", {
+  x <- coded_data()
+  expect_warning(y <- select_stratum(x, 350, by = "Depth"),
+                 "`Depth` holds numbers \\(6 distinct values\\)")
+  # The selection still runs
+  expect_equal(rownames(y$comm), "t1")
+  # Text that all reads as numbers warns too
+  expect_warning(select_stratum(x, "4", by = "Site"), "`Site` holds numbers")
+})
+
+test_that("factor and observer columns give no warning", {
+  x <- coded_data()
+  expect_no_warning(y <- select_stratum(x, "4", by = "Site_factor"))
+  expect_equal(rownames(y$comm), c("t2", "t5"))
+  # Observers are often numbered, so their column is not checked
+  expect_no_warning(select_stratum(x, 1, by = "Observer"))
+})
