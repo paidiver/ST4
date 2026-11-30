@@ -37,12 +37,23 @@ Built-in metrics:\tabular{lll}{
    \code{"simpson"} \tab Simpson index, 1 - D \tab \code{\link[vegan:diversity]{vegan::diversity()}} \cr
    \code{"invsimpson"} \tab Inverse Simpson index, 1 / D \tab \code{\link[vegan:diversity]{vegan::diversity()}} \cr
    \code{"pielou"} \tab Pielou evenness J', H' / ln(richness) \tab \code{\link[vegan:diversity]{vegan::diversity()}} and \code{\link[vegan:specnumber]{vegan::specnumber()}} \cr
+   \code{"simpson_unb"} \tab Unbiased Simpson index, 1 - sum n(n - 1) / (N(N - 1)) \tab \code{\link[vegan:simpson.unb]{vegan::simpson.unb()}} \cr
+   \code{"fisher"} \tab Fisher's alpha, from S = alpha ln(1 + N / alpha) \tab \code{\link[vegan:fisher.alpha]{vegan::fisher.alpha()}} \cr
+   \code{"renyi"} \tab Renyi diversity, ln(sum p^q) / (1 - q), at scales q = 0, 1, 2 \tab \code{\link[vegan:renyi]{vegan::renyi()}} \cr
+   \code{"tsallis"} \tab Tsallis diversity, (1 - sum p^q) / (q - 1), at scales q = 0, 1, 2 \tab \code{\link[vegan:tsallis]{vegan::tsallis()}} \cr
 }
 
 
+Renyi and Tsallis diversity give one value per scale q, so each scale is a
+column: \code{"renyi"} gives \code{renyi_0}, \code{renyi_1} and \code{renyi_2}. Give a scale
+in the name for other scales, such as \code{"renyi_0.5"}. Low scales weight rare
+taxa more and high scales common taxa. Renyi at q = 1 and Tsallis at q = 1
+are both Shannon H'. They are the plain indices (\code{hill = FALSE} in vegan),
+not Hill numbers.
+
 Any other metric can be given as a named function that takes the counts
 matrix (rows are units, columns are taxa) and returns one value per row.
-For example \code{list(fisher = vegan::fisher.alpha)}.
+For example \code{list(chao = function(x) vegan::estimateR(x)["S.chao1", ])}.
 
 The values are returned as vegan gives them, with nothing changed. For a
 unit with no individuals vegan gives Shannon 0, Simpson 1 and inverse
@@ -50,6 +61,12 @@ Simpson \code{Inf}, and Pielou is 0. A warning says how many units have no
 individuals. Pielou is \code{NaN} for a unit with only one taxon, as it is
 0 / ln(1) = 0 / 0. Transform or filter the data first if these values are
 not wanted.
+
+Two metrics are set to \code{NA} where vegan's value has no meaning, with a
+warning saying how many units: unbiased Simpson for units with fewer than
+2 individuals (it divides by N(N - 1)), and Fisher's alpha for units with
+no individuals or where every individual is a different taxon (alpha is
+then infinitely high). Both need whole-number counts.
 }
 \examples{
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
@@ -63,6 +80,10 @@ head(su_metrics(x))
 # Several metrics
 head(su_metrics(x, c("richness", "density", "shannon")))
 
-# Any other vegan metric, as a function
-head(su_metrics(x, list("richness", fisher = vegan::fisher.alpha)))
+# Renyi diversity at scales 0, 1 and 2
+head(su_metrics(x, "renyi"))
+
+# Any other metric, as a function
+head(su_metrics(x, list("richness",
+  chao = function(x) vegan::estimateR(x)["S.chao1", ])))
 }

@@ -15,10 +15,21 @@
 #' | `"simpson"` | Simpson index, 1 - D | [vegan::diversity()] |
 #' | `"invsimpson"` | Inverse Simpson index, 1 / D | [vegan::diversity()] |
 #' | `"pielou"` | Pielou evenness J', H' / ln(richness) | [vegan::diversity()] and [vegan::specnumber()] |
+#' | `"simpson_unb"` | Unbiased Simpson index, 1 - sum n(n - 1) / (N(N - 1)) | [vegan::simpson.unb()] |
+#' | `"fisher"` | Fisher's alpha, from S = alpha ln(1 + N / alpha) | [vegan::fisher.alpha()] |
+#' | `"renyi"` | Renyi diversity, ln(sum p^q) / (1 - q), at scales q = 0, 1, 2 | [vegan::renyi()] |
+#' | `"tsallis"` | Tsallis diversity, (1 - sum p^q) / (q - 1), at scales q = 0, 1, 2 | [vegan::tsallis()] |
+#'
+#' Renyi and Tsallis diversity give one value per scale q, so each scale is a
+#' column: `"renyi"` gives `renyi_0`, `renyi_1` and `renyi_2`. Give a scale
+#' in the name for other scales, such as `"renyi_0.5"`. Low scales weight rare
+#' taxa more and high scales common taxa. Renyi at q = 1 and Tsallis at q = 1
+#' are both Shannon H'. They are the plain indices (`hill = FALSE` in vegan),
+#' not Hill numbers.
 #'
 #' Any other metric can be given as a named function that takes the counts
 #' matrix (rows are units, columns are taxa) and returns one value per row.
-#' For example `list(fisher = vegan::fisher.alpha)`.
+#' For example `list(chao = function(x) vegan::estimateR(x)["S.chao1", ])`.
 #'
 #' The values are returned as vegan gives them, with nothing changed. For a
 #' unit with no individuals vegan gives Shannon 0, Simpson 1 and inverse
@@ -26,6 +37,12 @@
 #' individuals. Pielou is `NaN` for a unit with only one taxon, as it is
 #' 0 / ln(1) = 0 / 0. Transform or filter the data first if these values are
 #' not wanted.
+#'
+#' Two metrics are set to `NA` where vegan's value has no meaning, with a
+#' warning saying how many units: unbiased Simpson for units with fewer than
+#' 2 individuals (it divides by N(N - 1)), and Fisher's alpha for units with
+#' no individuals or where every individual is a different taxon (alpha is
+#' then infinitely high). Both need whole-number counts.
 #'
 #' @param x An `su_data` object: single images from [read_counts()] or
 #'   [select_stratum()], or composite SUs from [build_sample_units()].
@@ -51,8 +68,12 @@
 #' # Several metrics
 #' head(su_metrics(x, c("richness", "density", "shannon")))
 #'
-#' # Any other vegan metric, as a function
-#' head(su_metrics(x, list("richness", fisher = vegan::fisher.alpha)))
+#' # Renyi diversity at scales 0, 1 and 2
+#' head(su_metrics(x, "renyi"))
+#'
+#' # Any other metric, as a function
+#' head(su_metrics(x, list("richness",
+#'   chao = function(x) vegan::estimateR(x)["S.chao1", ])))
 #' @export
 su_metrics <- function(x, metrics = "richness", ...) {
   if (!inherits(x, "su_data")) {
@@ -63,12 +84,13 @@ su_metrics <- function(x, metrics = "richness", ...) {
   comm <- x$comm
   area <- x$meta[[x$settings$area]]
   empty <- rowSums(comm) == 0
-  if (any(empty) && any(unlist(metrics) %in% diversity_metrics)) {
+  if (any(empty) && any(is_diversity_metric(unlist(metrics)))) {
     warning(sum(empty), " of ", length(empty), " ", x$settings$unit,
             " have no individuals. Diversity indices for these are as vegan ",
             "gives them (Shannon 0, Simpson 1, inverse Simpson Inf).",
             call. = FALSE)
   }
+  undefined_metric_warnings(comm, unlist(metrics), x$settings$unit)
 
   values <- lapply(names(metrics), function(name) {
     m <- metrics[[name]]
@@ -202,13 +224,83 @@ builtin_metric <- function(name, comm, area, ...) {
     simpson = ,
     invsimpson = vegan::diversity(comm, index = name, ...),
     pielou = vegan::diversity(comm, index = "shannon", ...) /
-      log(vegan::specnumber(comm))
+      log(vegan::specnumber(comm)),
+    simpson_unb = {
+      check_whole_counts(comm, name)
+      # vegan warns about empty units; they are set to NA below instead
+      v <- suppressWarnings(vegan::simpson.unb(comm))
+      v[rowSums(comm) < 2] <- NA
+      unname(v)
+    },
+    fisher = {
+      check_whole_counts(comm, name)
+      v <- rep(NA_real_, nrow(comm))
+      ok <- fisher_defined(comm)
+      if (any(ok)) v[ok] <- vegan::fisher.alpha(comm[ok, , drop = FALSE])
+      v
+    },
+    scaled_metric(name, comm)
   )
 }
 
+# Renyi or Tsallis diversity at the scale in the name, e.g. "renyi_2"
+scaled_metric <- function(name, comm) {
+  parts <- parse_scaled_metric(name)
+  f <- if (parts$index == "renyi") vegan::renyi else vegan::tsallis
+  v <- suppressWarnings(f(comm, scales = parts$scale, hill = FALSE))
+  as.numeric(v)
+}
+
 builtin_metrics <- c("richness", "abundance", "density", "shannon", "simpson",
-                     "invsimpson", "pielou")
-diversity_metrics <- c("shannon", "simpson", "invsimpson", "pielou")
+                     "invsimpson", "pielou", "simpson_unb", "fisher", "renyi",
+                     "tsallis")
+diversity_metrics <- c("shannon", "simpson", "invsimpson", "pielou",
+                       "simpson_unb", "fisher")
+scaled_metrics <- c("renyi", "tsallis")
+# Scales given by "renyi" or "tsallis" with no scale in the name
+default_scales <- c(0, 1, 2)
+
+is_diversity_metric <- function(names) {
+  names %in% diversity_metrics | !is.na(parse_scaled_metric(names)$index)
+}
+
+# Splits "renyi_0.5" into index "renyi" and scale 0.5. NA for other names.
+parse_scaled_metric <- function(name) {
+  pattern <- paste0("^(", paste(scaled_metrics, collapse = "|"),
+                    ")_([0-9]*\\.?[0-9]+)$")
+  hit <- grepl(pattern, name)
+  list(index = ifelse(hit, sub(pattern, "\\1", name), NA_character_),
+       scale = ifelse(hit, suppressWarnings(as.numeric(sub(pattern, "\\2",
+                                                           name))), NA_real_))
+}
+
+# Units where Fisher's alpha has a meaning: some individuals, and fewer taxa
+# than individuals
+fisher_defined <- function(comm) {
+  n <- rowSums(comm)
+  n > 0 & vegan::specnumber(comm) < n
+}
+
+check_whole_counts <- function(comm, name) {
+  if (any(comm != round(comm))) {
+    stop("`", name, "` needs whole-number counts.", call. = FALSE)
+  }
+}
+
+# Warns how many units get NA for unbiased Simpson and Fisher's alpha
+undefined_metric_warnings <- function(comm, metrics, unit) {
+  n <- rowSums(comm)
+  if ("simpson_unb" %in% metrics && any(n < 2)) {
+    warning(sum(n < 2), " of ", length(n), " ", unit, " have fewer than 2 ",
+            "individuals, so unbiased Simpson is NA for them.", call. = FALSE)
+  }
+  if ("fisher" %in% metrics && any(!fisher_defined(comm))) {
+    bad <- sum(!fisher_defined(comm))
+    warning(bad, " of ", length(n), " ", unit, " have no individuals or only ",
+            "one individual per taxon, so Fisher's alpha is NA for them.",
+            call. = FALSE)
+  }
+}
 
 # Turns the metrics argument into a named list of names and functions
 as_metric_list <- function(metrics) {
@@ -231,7 +323,7 @@ as_metric_list <- function(metrics) {
              call. = FALSE)
       }
     } else if (is.character(m) && length(m) == 1) {
-      if (!m %in% builtin_metrics) {
+      if (!m %in% builtin_metrics && is.na(parse_scaled_metric(m)$index)) {
         dist <- utils::adist(m, builtin_metrics, ignore.case = TRUE)[1, ]
         hint <- if (min(dist) <= 2) {
           paste0(" Did you mean `", builtin_metrics[which.min(dist)], "`?")
@@ -248,10 +340,21 @@ as_metric_list <- function(metrics) {
            call. = FALSE)
     }
   }
-  if (anyDuplicated(labels)) {
+  # "renyi" and "tsallis" become one metric per default scale
+  expanded <- lapply(seq_along(metrics), function(i) {
+    m <- metrics[[i]]
+    if (is.character(m) && m %in% scaled_metrics) {
+      names <- paste0(m, "_", default_scales)
+      stats::setNames(as.list(names), names)
+    } else {
+      stats::setNames(list(m), labels[i])
+    }
+  })
+  metrics <- do.call(c, expanded)
+  if (anyDuplicated(names(metrics))) {
     stop("Metric names must be unique.", call. = FALSE)
   }
-  stats::setNames(metrics, labels)
+  metrics
 }
 
 #' Coefficient of variation of each metric

@@ -29,7 +29,8 @@ stratum    <- "sand"
 stratum_by <- "Substratum"
 
 # The metrics to calculate. Built in: richness, abundance, density, shannon,
-# simpson, invsimpson, pielou. See ?su_metrics for how to add others.
+# simpson, invsimpson, pielou, simpson_unb, fisher, renyi, tsallis. See
+# ?su_metrics for what each is and how to add others.
 metrics <- c("richness", "density", "shannon")
 
 # For the number of sample units: the smallest difference between strata you

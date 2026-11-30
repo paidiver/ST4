@@ -217,3 +217,105 @@ test_that("summary says when no CV can be worked out", {
   expect_equal(s$zeros, 2)
   expect_output(print(s), "No CV could be worked out")
 })
+
+# ---- Metrics added in #114 ---------------------------------------------------
+
+# Runs `expr`, keeping its value and every warning message
+with_warnings <- function(expr) {
+  msgs <- character(0)
+  value <- withCallingHandlers(expr, warning = function(w) {
+    msgs <<- c(msgs, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  list(value = value, warnings = msgs)
+}
+
+test_that("unbiased Simpson gives the right answers, NA below 2 individuals", {
+  # 1 - sum n_i(n_i - 1) / (N(N - 1)):
+  #   t1 (3, 1):       1 - (3*2 + 1*0) / (4*3) = 1 - 6/12 = 0.5
+  #   t2 empty:        N(N - 1) = 0, so NA
+  #   t3 (1, 1, 1, 1): 1 - 0 / (4*3) = 1
+  #   t4 (5):          1 - 5*4 / (5*4) = 0
+  res <- with_warnings(su_metrics(metrics_data(), "simpson_unb"))
+  expect_match(res$warnings, "1 of 4 images have fewer than 2 individuals",
+               all = FALSE)
+  expect_equal(res$value$simpson_unb, c(0.5, NA, 1, 0))
+})
+
+test_that("Fisher's alpha matches vegan, NA where it has no meaning", {
+  x <- metrics_data()
+  # t2 has no individuals and t3 has one individual per taxon (S = N = 4),
+  # so alpha is NA for both. t1 and t4 are as vegan gives them.
+  res <- with_warnings(su_metrics(x, "fisher"))
+  expect_match(res$warnings,
+               "2 of 4 images have no individuals or only one individual",
+               all = FALSE)
+  out <- res$value
+  expect_true(all(is.na(out$fisher[2:3])))
+  expect_equal(out$fisher[c(1, 4)],
+               unname(vegan::fisher.alpha(x$comm[c(1, 4), ])))
+  # Check t1 against the formula S = alpha ln(1 + N / alpha), S = 2, N = 4
+  a <- out$fisher[1]
+  # (vegan solves for alpha to about 1e-6)
+  expect_equal(a * log(1 + 4 / a), 2, tolerance = 1e-5)
+})
+
+test_that("renyi and tsallis give one column per scale", {
+  out <- suppressWarnings(su_metrics(metrics_data(), c("renyi", "tsallis")))
+  expect_equal(names(out), c("FileName", "renyi_0", "renyi_1", "renyi_2",
+                             "tsallis_0", "tsallis_1", "tsallis_2"))
+  # t1 (3, 1): p = 0.75, 0.25, sum p^2 = 0.625
+  #   Renyi q = 0:   ln(S) = ln 2
+  #   Renyi q = 1:   Shannon H' = -(0.75 ln 0.75 + 0.25 ln 0.25)
+  #   Renyi q = 2:   ln(0.625) / (1 - 2) = -ln 0.625
+  #   Tsallis q = 0: (1 - S) / (0 - 1) = S - 1 = 1
+  #   Tsallis q = 2: (1 - 0.625) / (2 - 1) = 0.375
+  h <- -(0.75 * log(0.75) + 0.25 * log(0.25))
+  expect_equal(out$renyi_0[1], log(2))
+  expect_equal(out$renyi_1[1], h)
+  expect_equal(out$renyi_2[1], -log(0.625))
+  expect_equal(out$tsallis_0[1], 1)
+  expect_equal(out$tsallis_1[1], h)
+  expect_equal(out$tsallis_2[1], 0.375)
+})
+
+test_that("other scales can be given in the name", {
+  x <- metrics_data()
+  out <- suppressWarnings(su_metrics(x, c("renyi_0.5", "tsallis_3")))
+  expect_equal(names(out), c("FileName", "renyi_0.5", "tsallis_3"))
+  expect_equal(out$renyi_0.5,
+               as.numeric(suppressWarnings(vegan::renyi(x$comm, scales = 0.5,
+                                                        hill = FALSE))))
+  expect_error(su_metrics(x, "renyi_"), "Unknown metric")
+  expect_error(su_metrics(x, c("renyi", "renyi_1")), "unique")
+})
+
+test_that("new metrics match vegan on the dune data", {
+  data("dune", package = "vegan", envir = environment())
+  meta <- data.frame(FileName = rownames(dune), Area_seabed_m2 = 1)
+  x <- read_counts(data.frame(site = rownames(dune), dune), meta)
+  out <- su_metrics(x, c("simpson_unb", "fisher", "renyi_2", "tsallis_2"))
+  # Every dune site has at least 2 individuals and fewer taxa than
+  # individuals, so nothing is set to NA
+  expect_equal(out$simpson_unb, unname(vegan::simpson.unb(dune)))
+  expect_equal(out$fisher, unname(vegan::fisher.alpha(dune)))
+  expect_equal(out$renyi_2,
+               as.numeric(vegan::renyi(dune, scales = 2, hill = FALSE)))
+  expect_equal(out$tsallis_2,
+               as.numeric(vegan::tsallis(dune, scales = 2, hill = FALSE)))
+})
+
+test_that("new metrics work in curves, CVs and sample sizes", {
+  x <- select_stratum(synthetic_survey(), "hard")
+  m <- c("simpson_unb", "fisher", "renyi")
+  cv <- suppressWarnings(metric_cv(x, m))
+  expect_equal(cv$metric, c("simpson_unb", "fisher", "renyi_0", "renyi_1",
+                            "renyi_2"))
+  expect_true(all(is.finite(cv$cv)))
+  n <- suppressWarnings(sample_size_data(x, delta = 40, metrics = m))
+  expect_equal(nrow(n), 5)
+  curves <- suppressWarnings(su_curve(x, m, times = 10, seed = 1))
+  expect_setequal(unique(curves$metric), cv$metric)
+  expect_equal(metric_label("renyi_2"), "Renyi (q = 2)")
+  expect_equal(metric_label("fisher"), "Fisher's alpha")
+})
