@@ -15,7 +15,7 @@ plot_data <- function() {
                  "sand")
 }
 
-# Runs a plot in a few window sizes and checks the text size is put back
+# Runs a plot at a few device sizes and checks the text size is put back
 expect_plots <- function(make_plot) {
   for (size in list(c(14, 9), c(9, 5.75), c(5, 4))) {
     grDevices::pdf(NULL, width = size[1], height = size[2])
@@ -77,19 +77,23 @@ test_that("helpers split the data description", {
                matrix(c("12.3%", "NA")))
 })
 
-test_that("plots redraw correctly when a viewer replays them", {
+test_that("each plot is on its own page, not drawn over the last one (#71)", {
   x <- plot_data()
-  for (make_plot in list(
-    function() plot(su_metrics(x, "richness")),
-    function() plot(metric_cv(x, "richness"))
-  )) {
-    grDevices::pdf(NULL, width = 7, height = 7)
-    grDevices::dev.control("enable")
-    make_plot()
-    recorded <- grDevices::recordPlot()
-    grDevices::dev.off()
-    grDevices::pdf(NULL, width = 12, height = 6)
-    expect_no_error(grDevices::replayPlot(recorded))
-    grDevices::dev.off()
-  }
+  curves <- suppressWarnings(su_curve(x, c("richness", "abundance"),
+                                      times = 10, seed = 1))
+  plots <- list(
+    function() plot(sample_size_table(), highlight = c(cv = 20, delta = 40)),
+    function() plot(curves),
+    function() plot(suppressWarnings(su_metrics(x, c("richness", "abundance")))),
+    function() plot(metric_cv(x, "richness")),
+    function() plot(sample_size_data(x, delta = 50))
+  )
+  file <- withr::local_tempfile(fileext = ".pdf")
+  grDevices::pdf(file, compress = FALSE)
+  for (p in plots) p()
+  graphics::plot(1:3) # an ordinary plot afterwards gets its own page too
+  grDevices::dev.off()
+  pdf_text <- readLines(file, warn = FALSE)
+  n_pages <- sum(grepl("/Type /Page$|/Type /Page ", pdf_text, useBytes = TRUE))
+  expect_equal(n_pages, length(plots) + 1)
 })

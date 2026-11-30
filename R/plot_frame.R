@@ -1,8 +1,7 @@
 # Shared layout for the figures with one or more panels: a title in a rounded
 # box at the top, the panels in one or two columns inside a second rounded
 # box, a run settings panel down the right and a footer along the bottom.
-# Called by plot_figure(), which starts the page and records the drawing so
-# it is worked out again whenever a plot viewer redraws it at a new size.
+# Called by plot_figure(), which keeps the user's graphics settings.
 #
 # `draw_panel(panel, bottom, top)` draws one panel. `bottom` and `top` say
 # whether it should draw the x axis below it and the second x axis above it.
@@ -26,55 +25,32 @@ draw_figure <- function(panels, draw_panel, main, items, footer, key = NULL,
     widths <- c(widths, 1.3)
   }
 
-  # Strip heights in inches, from the height of a line of text at the scale
-  # scale_to_window() will set
+  # Fixed-height strips above and below the panels, in lines of text, for the
+  # title and the x axes. The panels share the rest of the height.
   graphics::par(oma = c(1.3, 0, 0, 0))
-  line_in <- window_scale() * graphics::par("cin")[2]
-  strip <- c(if (top_axis) 6 else 3, if (shared_x) 3.6 else 0.6) * line_in
-  inner <- graphics::par("din")[2] - 1.3 * line_in
-  # Panels keep at least a third of the height in very small windows
-  panel_h <- max(inner - sum(strip), inner / 3) / n_row
-  regions <- figure_regions(cells, widths,
-                            c(strip[1], rep(panel_h, n_row), strip[2]))
-  scale_to_window()
-  graphics::par(mar = c(if (shared_x) 0.5 else 3.6, mar_left, 0.5, 1))
+  strip_cm <- c(if (top_axis) 6 else 3, if (shared_x) 3.6 else 0.6) *
+    graphics::par("cin")[2] * 2.54
+  graphics::layout(cells, widths = widths,
+                   heights = c(graphics::lcm(strip_cm[1]), rep(1, n_row),
+                               graphics::lcm(strip_cm[2])))
+  # layout() shrinks text when there are 3 or more rows; keep it full size
+  graphics::par(cex = 1,
+                mar = c(if (shared_x) 0.5 else 3.6, mar_left, 0.5, 1))
 
+  # Each draw_panel() call starts a new plot, which moves to the next figure
+  # of the layout
   for (i in seq_len(k)) {
     pos <- which(cells == i, arr.ind = TRUE)
     below <- cells[pos[1] + 1, pos[2]]
-    use_region(regions[[i]])
     draw_panel(panels[[i]], bottom = !shared_x || below == 0,
                top = top_axis && pos[1] == 2)
   }
   figure_boxes(main, sum(widths[seq_len(n_col)]) / sum(widths))
   plot_footer(footer)
   if (!is.null(items)) {
-    use_region(regions[[k + 1]])
     draw_settings_panel(items, highlight = highlight, key = key)
   }
   invisible()
-}
-
-# Where each figure goes on the page, like graphics::layout(), as
-# c(x0, x1, y0, y1) for par(fig). `cells` numbers the figures (0 is empty),
-# and `widths` and `heights` size its columns and rows. The figures are
-# placed with par(fig) instead of layout(), because layout() starts a new
-# page, and a new page started inside recordGraphics() does not clear the
-# previous plot from R's record. Plot viewers then draw every earlier plot
-# underneath when they redraw at a new size.
-figure_regions <- function(cells, widths, heights) {
-  x <- c(0, cumsum(widths)) / sum(widths)
-  y <- 1 - c(0, cumsum(heights)) / sum(heights)
-  lapply(seq_len(max(cells)), function(f) {
-    pos <- which(cells == f, arr.ind = TRUE)
-    c(x[min(pos[, 2])], x[max(pos[, 2]) + 1],
-      y[max(pos[, 1]) + 1], y[min(pos[, 1])])
-  })
-}
-
-# Draws the next plot in `region` of the current page, without a new page
-use_region <- function(region) {
-  graphics::par(fig = region, new = TRUE)
 }
 
 # Draws the title in a rounded box at the top, and a rounded box around the
@@ -149,25 +125,13 @@ key_rows <- function(key) {
   if (n > 4) ceiling(n / 2) else n
 }
 
-# Draws a figure with draw_figure(), keeping the user's graphics settings.
-# The page is started first, outside recordGraphics(), so R clears the
-# previous plot from its record. The drawing is then wrapped in
-# recordGraphics() so plot viewers work it out again at a new size, as the
-# boxes, text size and spacing depend on the window size.
+# Draws a figure with draw_figure(), keeping the user's graphics settings
 plot_figure <- function(panels, draw_panel, main, items, footer, key = NULL,
                         shared_x = TRUE, top_axis = FALSE, mar_left = 4.5,
                         highlight = NULL) {
   old <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(old))
-  graphics::plot.new()
-  grDevices::recordGraphics(
-    draw_figure(panels, draw_panel, main = main, items = items,
-                footer = footer, key = key, shared_x = shared_x,
-                top_axis = top_axis, mar_left = mar_left,
-                highlight = highlight),
-    list(panels = panels, draw_panel = draw_panel, main = main,
-         items = items, footer = footer, key = key, shared_x = shared_x,
-         top_axis = top_axis, mar_left = mar_left, highlight = highlight),
-    getNamespace("ST4")
-  )
+  draw_figure(panels, draw_panel, main = main, items = items,
+              footer = footer, key = key, shared_x = shared_x,
+              top_axis = top_axis, mar_left = mar_left, highlight = highlight)
 }

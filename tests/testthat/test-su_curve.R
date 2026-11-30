@@ -183,7 +183,7 @@ test_that("print shows the settings and a few rows per metric", {
   expect_output(print(out), "density")
 })
 
-test_that("plot works in any window size and with each axis choice", {
+test_that("plot works at any device size and with each axis choice", {
   out <- suppressWarnings(
     su_curve(curve_data(), c("richness", "density", "shannon", "simpson"),
              times = 20, seed = 1)

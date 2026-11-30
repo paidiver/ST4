@@ -116,29 +116,15 @@ test_that("plot has no data citation, as the table uses no survey data", {
   expect_no_error(plot(sample_size_table()))
 })
 
-test_that("plot looks the same in any window size, and leaves text size alone", {
+test_that("plot works at any device size, and leaves text size alone", {
   tab <- sample_size_table()
   for (size in list(c(14, 9), c(7, 7), c(5, 4))) {
     grDevices::pdf(NULL, width = size[1], height = size[2])
     expect_no_error(plot(tab, max_shown = 10, highlight = c(cv = 20, delta = 40)))
-    # Text scaling is undone afterwards
+    # Graphics settings are put back afterwards
     expect_equal(graphics::par("cex"), 1)
     grDevices::dev.off()
   }
-})
-
-test_that("plot redraws correctly when a viewer replays it at a new size", {
-  # Plot viewers (VS Code, RStudio) record the plot and replay it when the
-  # pane is resized. The drawing must run again, not reuse old positions.
-  grDevices::pdf(NULL, width = 7, height = 7)
-  grDevices::dev.control("enable")
-  plot(sample_size_table(), max_shown = 10, highlight = c(cv = 20, delta = 40))
-  recorded <- grDevices::recordPlot()
-  grDevices::dev.off()
-
-  grDevices::pdf(NULL, width = 12, height = 6)
-  on.exit(grDevices::dev.off())
-  expect_no_error(grDevices::replayPlot(recorded))
 })
 
 test_that("bin labels follow the breaks", {
