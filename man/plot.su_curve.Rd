@@ -9,7 +9,6 @@
   metrics = NULL,
   x_axis = c("area", "individuals"),
   main = "Sample unit size curves",
-  settings_panel = TRUE,
   ...
 )
 }
@@ -23,8 +22,6 @@ axis: \code{"area"}, \code{"individuals"} or \code{"images"}.}
 
 \item{main}{Plot title.}
 
-\item{settings_panel}{Show the run settings panel on the right.}
-
 \item{...}{Other graphical arguments passed on to \code{\link[graphics:lines]{graphics::lines()}} for
 the median lines, such as \code{lwd}.}
 }
@@ -34,8 +31,8 @@ the median lines, such as \code{lwd}.}
 \description{
 Draws one panel per metric from \code{\link[=su_curve]{su_curve()}}. The line is the median over
 the random orders of images and the shaded band holds the middle of them
-(95\% by default). A panel on the right lists the settings used, and the
-data citation is shown along the bottom.
+(95\% by default). A key under the panels says what the line and band
+show.
 }
 \details{
 The sample unit size can be shown as seabed area, number of individuals or

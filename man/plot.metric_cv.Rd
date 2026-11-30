@@ -4,13 +4,7 @@
 \alias{plot.metric_cv}
 \title{Plot the coefficient of variation of each metric}
 \usage{
-\method{plot}{metric_cv}(
-  x,
-  y = NULL,
-  main = "Variation of each metric",
-  settings_panel = TRUE,
-  ...
-)
+\method{plot}{metric_cv}(x, y = NULL, main = "Variation of each metric", ...)
 }
 \arguments{
 \item{x}{A \code{metric_cv} object from \code{\link[=metric_cv]{metric_cv()}}.}
@@ -19,8 +13,6 @@
 metrics in \code{x} are shown.}
 
 \item{main}{Plot title.}
-
-\item{settings_panel}{Show the run settings panel on the right.}
 
 \item{...}{Not used.}
 }
