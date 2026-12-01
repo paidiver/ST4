@@ -84,6 +84,8 @@ test_that("plots don't show the data citation (#103)", {
   expect_false(any(grepl("Data:|est images", pdf_text, useBytes = TRUE)))
   # The package version is still drawn
   expect_true(any(grepl("ST4", pdf_text, useBytes = TRUE)))
+  # The SUs needed plot says to design for the longest bar
+  expect_true(any(grepl("longest bar", pdf_text, useBytes = TRUE)))
 })
 
 test_that("each plot is on its own page, not drawn over the last one (#71)", {

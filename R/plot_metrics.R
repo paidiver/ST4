@@ -145,7 +145,8 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
 #'
 #' Draws a bar for the number of sample units needed per stratum for each
 #' metric and delta, from [sample_size_data()]. The metric with the highest
-#' CV needs the most, so the survey should be designed for it.
+#' CV needs the most, so the survey should be designed for it. A note at the
+#' bottom of the plot says so.
 #'
 #' @param x A `sample_size_data` object from [sample_size_data()].
 #' @param main Plot title.
@@ -183,7 +184,9 @@ plot.sample_size_data <- function(x,
   plot_figure(list(panel), draw_bar_panel, main = main,
               key = list(legend = paste0("delta ", delta, "%"),
                          fill = colours, border = NA),
-              mar_left = 6.5)
+              mar_left = 6.5,
+              note = paste("Design for the longest bar: the most variable",
+                           "metric needs the most sample units."))
   invisible(x)
 }
 

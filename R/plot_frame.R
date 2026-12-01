@@ -9,9 +9,11 @@
 # under the lowest panel of each column, in a strip below the panels. Set
 # `top_axis = TRUE` to leave room above the panels for a second x axis.
 # `key`, if given, is a list of arguments for graphics::legend(), drawn in
-# one row under the panels.
+# one row under the panels. `note`, if given, is a short line of text in the
+# footer, bottom left.
 draw_figure <- function(panels, draw_panel, main, key = NULL,
-                        shared_x = TRUE, top_axis = FALSE, mar_left = 4.5) {
+                        shared_x = TRUE, top_axis = FALSE, mar_left = 4.5,
+                        note = NULL) {
   k <- length(panels)
   n_col <- if (k <= 3) 1 else 2
   n_row <- ceiling(k / n_col)
@@ -43,7 +45,7 @@ draw_figure <- function(panels, draw_panel, main, key = NULL,
   graphics::mtext(main, side = 3, line = 0.8, outer = TRUE, font = 2,
                   cex = 1.2)
   if (!is.null(key)) draw_key(key)
-  plot_footer()
+  plot_footer(note)
   invisible()
 }
 
@@ -70,9 +72,11 @@ panel_background <- function(h = NULL, v = NULL) {
 
 # Draws a figure with draw_figure(), keeping the user's graphics settings
 plot_figure <- function(panels, draw_panel, main, key = NULL,
-                        shared_x = TRUE, top_axis = FALSE, mar_left = 4.5) {
+                        shared_x = TRUE, top_axis = FALSE, mar_left = 4.5,
+                        note = NULL) {
   old <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(old))
   draw_figure(panels, draw_panel, main = main, key = key,
-              shared_x = shared_x, top_axis = top_axis, mar_left = mar_left)
+              shared_x = shared_x, top_axis = top_axis, mar_left = mar_left,
+              note = note)
 }

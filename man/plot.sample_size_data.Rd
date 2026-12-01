@@ -19,7 +19,8 @@
 \description{
 Draws a bar for the number of sample units needed per stratum for each
 metric and delta, from \code{\link[=sample_size_data]{sample_size_data()}}. The metric with the highest
-CV needs the most, so the survey should be designed for it.
+CV needs the most, so the survey should be designed for it. A note at the
+bottom of the plot says so.
 }
 \examples{
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")

@@ -34,8 +34,7 @@ test_that("the demo script runs from start to finish", {
   expect_s3_class(env$survey, "su_images")
   expect_equal(env$one_stratum$settings$stratum, "sand")
   expect_s3_class(env$needed, "sample_size_table")
-  expect_equal(names(env$image_metrics),
-               c("FileName", "richness", "density", "shannon"))
+  expect_equal(names(env$image_metrics), c("FileName", "richness"))
   expect_s3_class(env$sus, "su_composite")
   expect_s3_class(env$curves, "su_curve")
   # The estimates table tracks single images and SUs

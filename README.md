@@ -4,12 +4,19 @@
 [![R-CMD-check](https://github.com/paidiver/ST4/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/paidiver/ST4/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-Choose the size and number of sample units (SUs) for photographic seabed
-surveys, following Durden et al. (2016). Part of the PAIDIVER project.
-Metrics are calculated by vegan.
+Plan photographic seabed surveys: how big each sample unit (SU) should be,
+and how many SUs each stratum needs. Follows Durden et al. (2016). Part of
+the PAIDIVER project. Metrics are calculated by vegan.
 
 **Alpha:** the methods work, but the default settings are not confirmed yet
 ([#42](https://github.com/paidiver/ST4/issues/42)).
+
+## What it does
+
+Single images are often too small to be good SUs: many are empty, so metrics
+vary a lot and many SUs are needed. ST4 finds the SU size where the
+metrics settle, pools images into SUs of that size, and works out how many
+SUs per stratum are needed (Equation 1 of Durden et al. 2016).
 
 ## Install
 
@@ -17,6 +24,25 @@ Metrics are calculated by vegan.
 # install.packages("remotes")
 remotes::install_github("paidiver/ST4")
 ```
+
+### From source
+
+Clone the repository, then install from the cloned folder:
+
+```sh
+git clone https://github.com/paidiver/ST4.git
+R CMD INSTALL ST4
+```
+
+Or from R, with the cloned folder as the working directory:
+
+```r
+# install.packages("remotes")
+remotes::install_local(".")
+```
+
+`R CMD INSTALL` needs the dependencies (such as vegan) installed first;
+`install_local()` installs them for you.
 
 ## Input data
 
@@ -28,38 +54,33 @@ Two CSV files (or data frames), joined by image id:
   area in m² (`Area_seabed_m2`) and one or more columns of strata. Other
   column names can be given to `read_counts()`.
 
-## Quick start
+## The demo script
+
+`inst/scripts/demo.R` runs every step on synthetic data (`?synthetic_data`).
+Copy it to your working folder, open it and run each step in turn:
 
 ```r
-library(ST4)
-
-# 1. Load the data and pick one stratum
-survey <- read_counts("counts.csv", "metadata.csv",
-                      data_citation = "My survey, 2026")
-sand <- select_stratum(survey, "sand", by = "Substratum")
-summary(sand)
-
-# 2. Metrics for each image, and how much they vary
-metrics <- c("richness", "density", "shannon")
-summary(su_metrics(sand, metrics))
-
-# 3. Number of SUs needed: for set CVs, then from the data
-sample_size(cv = 25, delta = 40)
-plot(sample_size_table())
-plot(sample_size_data(sand, delta = 40, metrics = metrics))
-
-# 4. SU size: how the metrics change as images are pooled
-curves <- su_curve(sand, metrics, seed = 1)
-plot(curves)
-
-# 5. Build SUs of the chosen size and work out the number needed again
-sus <- build_sample_units(sand, type = "area", size = 150, seed = 1)
-plot(sample_size_data(sus, delta = 40, metrics = metrics))
+file.copy(system.file("scripts", "demo.R", package = "ST4"), "demo.R")
 ```
 
+Each step says what question it answers, with its settings listed just above
+the code. To use your own data, change the file paths in step 1.
+
 Every setting has a default. Change one by giving it to the function, such
-as `power = 0.8`, or see them all with `sample_size_control()`,
-`sample_unit_control()` and `su_curve_control()`.
+as `sample_size_control(power = 0.8)`, or see them all with `sample_size_control()`,
+`sample_unit_control()` and `su_curve_control()`. `run_settings()` lists
+every setting.
+
+1. **Load the data:** read and join the counts and metadata.
+2. **Pick one stratum:** keep the images with one tag, such as sand.
+3. **Metrics for each image:** how much richness varies (CV about 94%).
+4. **Number of SUs needed:** with single images, about 144.
+5. **SU size curves:** the metrics settle by about 150 m².
+6. **Composite SUs:** with SUs of 150 m², 6 are needed.
+7. **Survey plan:** about 126 images and 920 m² per stratum.
+
+`inst/scripts/demo_bodc.R` runs the same steps on real data from BODC
+(`?bodc_data`), with two observers as strata, and compares them.
 
 ## Splitting images between observers
 
@@ -76,21 +97,6 @@ write.csv(out, "observer_split.csv", row.names = FALSE)
 
 Set `share = TRUE` to give every observer some of the same images, for
 comparing observers.
-
-## Demos
-
-Two scripts walk through every step. Copy one to your working folder, then
-open it and run it:
-
-```r
-# Synthetic data (made-up values, see ?synthetic_data)
-file.copy(system.file("scripts", "demo.R", package = "ST4"), "demo.R")
-
-# Real data from BODC (CC BY 4.0, see ?bodc_data)
-file.copy(system.file("scripts", "demo_bodc.R", package = "ST4"), "demo_bodc.R")
-```
-
-To use your own data, change the file paths at the top of the script.
 
 ## Terms
 

@@ -91,8 +91,9 @@ summary(one_stratum)
 # Settings:
 # The metrics to work with. Built in: richness, abundance, density, shannon,
 # simpson, invsimpson, pielou, simpson_unb, fisher, renyi, tsallis. See
-# ?su_metrics for what each is and how to add others.
-metrics <- c("richness", "density", "shannon")
+# ?su_metrics for what each is and how to add others. Richness only here; give
+# more as e.g. c("richness", "density", "shannon").
+metrics <- "richness"
 
 image_metrics <- su_metrics(one_stratum, metrics)
 head(image_metrics)
@@ -114,8 +115,8 @@ plot(image_metrics)
 # taxa, and most images hold 0 or 1 animal. Another sign images are too small.
 head(su_metrics(one_stratum, c("fisher", "renyi")))
 
-# What to look for: CVs around 100% or more. Most images hold 0 to 2 animals,
-# so the metrics swing wildly. Pooling images into SUs smooths this out.
+# What to look for: a richness CV of about 94%. Most images hold 0 to 2
+# animals, so the metrics swing wildly. Pooling images into SUs smooths this out.
 
 
 # ---- 4. Number of sample units needed ----------------------------------------
@@ -157,10 +158,12 @@ plot(needed, max_shown = 10)
 from_images <- sample_size_data(one_stratum, delta = delta, metrics = metrics,
                                control = sample_size_settings)
 from_images
+
+# The bars: SUs needed per stratum for each metric, if each SU is one image
 plot(from_images)
 
-# The survey has to work for every metric, so it is designed for the one that
-# needs the most SUs: the most variable one.
+# With several metrics, the survey has to work for every one, so it is
+# designed for the one that needs the most SUs: the most variable one.
 worst <- which.max(from_images$cv)
 cv_estimate <- from_images$cv[worst]
 n_needed <- from_images[[paste0("n_delta_", delta)]][worst]
@@ -177,7 +180,7 @@ estimates <- data.frame(
 )
 estimates
 
-# What to look for: hundreds of SUs. With single images as SUs the survey
+# What to look for: about 144 SUs. With single images as SUs the survey
 # would be far too big. Steps 5 and 6 find a better SU size.
 
 
