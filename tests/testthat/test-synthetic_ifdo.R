@@ -1,6 +1,7 @@
 # The synthetic iFDO / BODC files (data-raw/synthetic_ifdo.R) hold the same
-# data as the synthetic CSVs. Until ST4 reads iFDO itself (#34), these tests
-# read the template sheets directly.
+# data as the synthetic CSVs. These tests read the template sheets directly,
+# to check the files themselves; test-st4_data.R checks reading them with
+# st4_data().
 
 # Reads one template sheet: names from the first row, data from the rows
 # whose first cell is empty (the header rows all have a row label there)

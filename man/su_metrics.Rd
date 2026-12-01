@@ -7,7 +7,7 @@
 su_metrics(x, metrics = "richness", ...)
 }
 \arguments{
-\item{x}{An \code{su_data} object: single images from \code{\link[=read_counts]{read_counts()}} or
+\item{x}{ST4 data: single images from \code{\link[=st4_data]{st4_data()}} or
 \code{\link[=select_stratum]{select_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
 
 \item{metrics}{Names of the metrics to calculate (see the table above),
@@ -23,7 +23,7 @@ metric each. Use \link[=plot.su_metrics]{plot()} to see how each metric is
 spread across the units.
 }
 \description{
-Calculates community metrics for each row of an \code{su_data} object. All the
+Calculates community metrics for each row of ST4 data. All the
 diversity calculations are done by vegan. This function only picks the
 right vegan function and puts the results in one table.
 }
@@ -72,7 +72,7 @@ then infinitely high). Both need whole-number counts.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-x <- read_counts(counts_file, metadata_file)
+x <- st4_data(counts_file, metadata_file)
 
 # Richness only
 head(su_metrics(x))

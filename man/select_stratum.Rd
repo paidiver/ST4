@@ -7,7 +7,7 @@
 select_stratum(x, stratum, by)
 }
 \arguments{
-\item{x}{An \code{su_images} object from \code{\link[=read_counts]{read_counts()}}.}
+\item{x}{ST4 data from \code{\link[=st4_data]{st4_data()}}.}
 
 \item{stratum}{The stratum to keep, for example \code{"sand"}.}
 
@@ -16,16 +16,16 @@ select_stratum(x, stratum, by)
 column names differ from one dataset to the next.}
 }
 \value{
-An \code{su_images} object holding only the images in \code{stratum}. The chosen
-column and stratum are kept in \code{x$settings$by} and \code{x$settings$stratum},
-and the number of strata in that column in \code{x$settings$n_strata}.
+ST4 data holding only the images in \code{stratum}. The chosen column,
+the stratum and the number of strata in that column are kept in its
+settings (see \code{\link[=run_settings]{run_settings()}}).
 }
 \description{
 Keeps only the images in one stratum. A stratum is any group of images
 that share a tag in a metadata column: a substratum or habitat, but also a
 depth band, site, observer, weather or tide state. Sample units are built
 and compared within a single stratum, so this is usually the step after
-\code{\link[=read_counts]{read_counts()}}.
+\code{\link[=st4_data]{st4_data()}}.
 }
 \details{
 The number of different strata in the column is kept and used as the
@@ -45,7 +45,7 @@ factor first with \code{\link[=factor]{factor()}}. Observer columns are not chec
 }
 \examples{
 counts <- data.frame(
-  image = c("t1", "t2", "t3"),
+  FileName = c("t1", "t2", "t3"),
   asterias = c(2, 0, 1),
   cerianthid = c(0, 3, 1)
 )
@@ -54,6 +54,6 @@ metadata <- data.frame(
   Area_seabed_m2 = c(7.4, 6.9, 7.1),
   Substratum = c("hard", "sand", "sand")
 )
-x <- read_counts(counts, metadata)
+x <- st4_data(counts, metadata)
 select_stratum(x, "sand", by = "Substratum")
 }

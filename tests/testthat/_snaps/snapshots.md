@@ -3,25 +3,51 @@
     Code
       synthetic_survey()
     Output
-      su_images
+      ST4 data: 600 images, 40 taxa, 3220 individuals, 4377.58 m² of seabed
       Data citation: No Data Citation
       Stratum: all (none selected)
-      Images: 600
-      Taxa: 40
-      Individuals: 3220
-      Seabed area: 4377.58 m²
-      Other metadata: Substratum, Habitat, Latitude, Longitude
+      Metadata columns: FileName, Substratum, Habitat, Latitude, Longitude, Area_seabed_m2
+      Taxon columns: taxon_01, taxon_02, taxon_03, taxon_04, taxon_05, ...
+      
+         FileName Substratum Habitat Latitude Longitude Area_seabed_m2 taxon_01
+       image_0001       hard    hard 0.025507  0.006932       6.190743        4
+       image_0002       hard    hard 0.003055  0.046539       7.952597        6
+       image_0003       hard    hard 0.035490  0.026510       6.281709        0
+       image_0004       hard    hard 0.007850  0.023793       7.226444        4
+       image_0005       hard    hard 0.010967  0.009928       7.557886       12
+       image_0006       hard    hard 0.038434  0.042750       6.583263        1
+       taxon_02 taxon_03
+              3        1
+              0        0
+              0        1
+              1        0
+              1        0
+              2        2
+      ... 594 more rows, 37 more taxa
     Code
       sand
     Output
-      su_images
+      ST4 data: 160 images, 40 taxa, 233 individuals, 1167.66 m² of seabed
       Data citation: No Data Citation
       Stratum: Substratum = sand
-      Images: 160
-      Taxa: 40
-      Individuals: 233
-      Seabed area: 1167.66 m²
-      Other metadata: Substratum, Habitat, Latitude, Longitude
+      Metadata columns: FileName, Substratum, Habitat, Latitude, Longitude, Area_seabed_m2
+      Taxon columns: taxon_01, taxon_02, taxon_03, taxon_04, taxon_05, ...
+      
+         FileName Substratum Habitat Latitude Longitude Area_seabed_m2 taxon_01
+       image_0441       sand    sand 0.044910  0.021611       6.769607        0
+       image_0442       sand    sand 0.037232  0.024984       6.904502        0
+       image_0443       sand    sand 0.006511  0.018642       7.857890        0
+       image_0444       sand    sand 0.029630  0.019509       7.934861        0
+       image_0445       sand    sand 0.016284  0.020014       6.596024        1
+       image_0446       sand    sand 0.017539  0.019948       8.280297        0
+       taxon_02 taxon_03
+              1        1
+              0        0
+              1        0
+              0        0
+              1        0
+              0        0
+      ... 154 more rows, 37 more taxa
     Code
       summary(sand)
     Output
@@ -128,16 +154,23 @@
     Code
       sus
     Output
-      su_composite
+      ST4 data: 7 composite SUs, 40 taxa, 211 individuals, 1072.59 m² of seabed
       Data citation: No Data Citation
       Stratum: Substratum = sand
-      Composite SUs: 7
-      Built by: area, at least 150 m² each
+      SUs built by: area, at least 150 m² each
       Images used: 147, 13 left over and dropped
       Images per SU: 21
-      Taxa: 40
-      Individuals: 211
-      Seabed area: 1072.59 m²
+      Metadata columns: SU, Area_seabed_m2, n_images
+      Taxon columns: taxon_01, taxon_02, taxon_03, taxon_04, taxon_05, ...
+      
+         SU Area_seabed_m2 n_images taxon_01 taxon_02 taxon_03
+       SU_1       150.4364       21        5        4        1
+       SU_2       155.1670       21        0        5        1
+       SU_3       155.1992       21        3       14        3
+       SU_4       150.9861       21        3       11        1
+       SU_5       154.4354       21        2        2        3
+       SU_6       155.3135       21        1        5        3
+      ... 1 more rows, 37 more taxa
     Code
       summary(sus)
     Output
@@ -163,7 +196,7 @@
        taxon_01          16  7.6%
        taxon_03          13  6.2%
     Code
-      sus$meta
+      st4_meta(sus)
     Output
           SU Area_seabed_m2 n_images
       1 SU_1       150.4364       21
@@ -174,7 +207,7 @@
       6 SU_6       155.3135       21
       7 SU_7       151.0549       21
     Code
-      head(sus$members)
+      head(su_members(sus))
     Output
           SU   FileName
       1 SU_1 image_0508

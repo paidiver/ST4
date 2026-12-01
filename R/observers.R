@@ -24,7 +24,7 @@
 #' images show as 0 in the table, and a warning names any tag not found in
 #' the data (often a typo or a difference in case, such as `"Sand"`).
 #'
-#' @param x Image metadata: an `su_data` object from [read_counts()] or
+#' @param x Image metadata: ST4 data from [st4_data()] or
 #'   [select_stratum()], or a data frame with one row per image. Images do not
 #'   need to be annotated yet.
 #' @param tags The tags to pick images by, such as `c("sand", "coarse")`.
@@ -71,10 +71,11 @@ assign_observers <- function(x, tags, observers, match = c("any", "all"),
                              columns = NULL, share = FALSE, n_shared = 5,
                              id = "FileName", seed = NULL) {
   match <- match.arg(match)
-  if (inherits(x, "su_data")) {
-    meta <- x$meta
-    id <- x$settings$id
-    skip <- c(id, x$settings$area, "n_images")
+  if (inherits(x, "st4_data")) {
+    check_st4_data(x)
+    meta <- st4_meta(x)
+    id <- st4_settings(x)$id
+    skip <- c(id, st4_settings(x)$area, "n_images")
   } else if (is.data.frame(x)) {
     meta <- x
     if (!id %in% names(meta)) {
@@ -83,7 +84,7 @@ assign_observers <- function(x, tags, observers, match = c("any", "all"),
     }
     skip <- c(id, "Area_seabed_m2")
   } else {
-    stop("`x` must be an su_data object from read_counts() or a data frame ",
+    stop("`x` must be ST4 data from st4_data() or a data frame ",
          "of image metadata.", call. = FALSE)
   }
   if (!is.character(tags) || length(tags) == 0 || anyNA(tags)) {

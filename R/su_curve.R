@@ -86,7 +86,7 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #' random order needs only one call to vegan for each metric, however many
 #' images there are.
 #'
-#' @param x An `su_images` object, from [select_stratum()]. Composite SUs
+#' @param x Single images, from [select_stratum()]. Composite SUs
 #'   cannot be used.
 #' @param metrics Metrics to work out, as in [su_metrics()]. Defaults to
 #'   richness.
@@ -113,7 +113,7 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 #'
 #' curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 #' curves
@@ -124,7 +124,7 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
   check_su_images(x)
   control <- resolve_control(control, list(...), su_curve_control)
   metrics <- as_metric_list(metrics)
-  n <- nrow(x$comm)
+  n <- nrow(x)
 
   # Fill in the number of images and the steps from the data
   max_images <- control$max_images
@@ -139,7 +139,7 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
   control$max_images <- max_images
   control$steps <- steps
 
-  if (is.null(x$settings$stratum)) {
+  if (is.null(st4_settings(x)$stratum)) {
     warning("No stratum selected, so the curves may mix strata. Use ",
             "select_stratum() first.", call. = FALSE)
   }
@@ -182,7 +182,7 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
   structure(do.call(rbind, rows), settings = control,
             data = describe_data(x), stratum = describe_stratum(x),
             n_images = n,
-            data_citation = x$settings$data_citation,
+            data_citation = st4_settings(x)$data_citation,
             data_settings = data_settings(x), seed = seed,
             class = c("su_curve", "data.frame"))
 }
@@ -192,8 +192,9 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
 # metric on those rows in one go. Returns arrays of
 # orders x steps (x metrics).
 draw_curves <- function(x, metrics, times, steps, max_images, replace) {
-  n <- nrow(x$comm)
-  image_area <- x$meta[[x$settings$area]]
+  comm <- st4_comm(x)
+  n <- nrow(comm)
+  image_area <- st4_meta(x)[[st4_settings(x)$area]]
   values <- array(NA_real_, dim = c(times, length(steps), length(metrics)),
                   dimnames = list(NULL, NULL, names(metrics)))
   area <- individuals <- matrix(NA_real_, times, length(steps))
@@ -201,7 +202,7 @@ draw_curves <- function(x, metrics, times, steps, max_images, replace) {
 
   for (r in seq_len(times)) {
     order <- sample(n, max_images, replace = replace)
-    pooled <- x$comm[order, , drop = FALSE]
+    pooled <- comm[order, , drop = FALSE]
     for (j in seq_len(ncol(pooled))) pooled[, j] <- cumsum(pooled[, j])
     pooled <- pooled[steps, , drop = FALSE]
     pooled_area <- cumsum(image_area[order])[steps]
@@ -276,7 +277,7 @@ print.su_curve <- function(x, ...) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 #' curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 #'
 #' plot(curves)

@@ -20,13 +20,13 @@ summary_data <- function() {
     Area_seabed_m2 = c(2, 5, 8, 10, 4),
     Substratum = c("sand", "sand", "sand", "sand", "hard")
   )
-  select_stratum(read_counts(counts, metadata), "sand", by = "Substratum")
+  select_stratum(st4_data(counts, metadata), "sand", by = "Substratum")
 }
 
 test_that("summary of images gives the data check values", {
   s <- summary(summary_data())
-  expect_s3_class(s, "summary.su_data")
-  expect_equal(s$kind, "su_images")
+  expect_s3_class(s, "summary.st4_data")
+  expect_false(s$composite)
   expect_equal(s$n_units, 4)
   # t2 has no individuals
   expect_equal(s$empty, 1)
@@ -73,7 +73,7 @@ test_that("summary of composite SUs adds images per SU", {
   sus <- build_sample_units(summary_data(), type = "images", size = 2,
                             seed = 1)
   s <- summary(sus)
-  expect_equal(s$kind, "su_composite")
+  expect_true(s$composite)
   expect_equal(s$images_per_su, c(mean = 2, min = 2, max = 2))
   expect_equal(s$images_used, 4)
   expect_equal(s$n_dropped, 0)

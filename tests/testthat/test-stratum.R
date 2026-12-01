@@ -11,52 +11,52 @@ strata_data <- function() {
     Substratum = c("hard", "sand", "sand", "hard + sand"),
     Habitat = c("hard", "sand", "sand", "intermediate")
   )
-  read_counts(counts, metadata)
+  st4_data(counts, metadata)
 }
 
 test_that("keeps only the images in the stratum", {
   y <- select_stratum(strata_data(), "sand", by = "Substratum")
 
-  expect_s3_class(y, c("su_images", "su_data"), exact = TRUE)
-  expect_equal(rownames(y$comm), c("t2", "t3"))
-  expect_equal(y$meta$FileName, c("t2", "t3"))
-  expect_true(all(y$meta$Substratum == "sand"))
+  expect_s3_class(y, c("st4_data", "data.frame"), exact = TRUE)
+  expect_equal(rownames(st4_comm(y)), c("t2", "t3"))
+  expect_equal(y$FileName, c("t2", "t3"))
+  expect_true(all(y$Substratum == "sand"))
 })
 
 test_that("matches the stratum exactly, not partly", {
   # "hard" must not pick up "hard + sand"
   y <- select_stratum(strata_data(), "hard", by = "Substratum")
-  expect_equal(rownames(y$comm), "t1")
+  expect_equal(rownames(st4_comm(y)), "t1")
 })
 
 test_that("keeps all taxa and the counts for kept images", {
   x <- strata_data()
   y <- select_stratum(x, "sand", by = "Substratum")
-  expect_equal(colnames(y$comm), colnames(x$comm))
-  expect_equal(y$comm, x$comm[c("t2", "t3"), ])
+  expect_equal(colnames(st4_comm(y)), colnames(st4_comm(x)))
+  expect_equal(st4_comm(y), st4_comm(x)[c("t2", "t3"), ])
   # Sand images t2 and t3: asterias 0 + 1 = 1, cerianthid 3 + 1 = 4, total 5
-  expect_equal(sum(y$comm), 5)
+  expect_equal(sum(st4_comm(y)), 5)
 })
 
 test_that("uses another column when given", {
   y <- select_stratum(strata_data(), "intermediate", by = "Habitat")
-  expect_equal(rownames(y$comm), "t4")
-  expect_equal(y$settings$by, "Habitat")
-  expect_equal(y$settings$stratum, "intermediate")
+  expect_equal(rownames(st4_comm(y)), "t4")
+  expect_equal(st4_settings(y)$by, "Habitat")
+  expect_equal(st4_settings(y)$stratum, "intermediate")
 })
 
 test_that("strata split the data with nothing lost", {
   x <- strata_data()
-  parts <- lapply(unique(x$meta$Substratum),
+  parts <- lapply(unique(x$Substratum),
                   function(s) select_stratum(x, s, by = "Substratum"))
-  expect_equal(sum(vapply(parts, function(p) nrow(p$comm), numeric(1))),
-               nrow(x$comm))
-  expect_equal(sum(vapply(parts, function(p) sum(p$comm), numeric(1))),
-               sum(x$comm))
+  expect_equal(sum(vapply(parts, function(p) nrow(st4_comm(p)), numeric(1))),
+               nrow(st4_comm(x)))
+  expect_equal(sum(vapply(parts, function(p) sum(st4_comm(p)), numeric(1))),
+               sum(st4_comm(x)))
 })
 
 test_that("keeps the unit type", {
-  expect_equal(select_stratum(strata_data(), "sand", by = "Substratum")$settings$unit, "images")
+  expect_equal(st4_settings(select_stratum(strata_data(), "sand", by = "Substratum"))$unit, "images")
 })
 
 test_that("print shows the stratum", {
@@ -70,7 +70,7 @@ test_that("stops on bad input", {
   expect_error(select_stratum(x, "mud", by = "Substratum"), "hard, hard \\+ sand, sand")
   expect_error(select_stratum(x, c("hard", "sand"), by = "Substratum"), "single value")
   expect_error(select_stratum(x, "sand", by = "Depth"), "`Depth` not found")
-  expect_error(select_stratum(data.frame(), "sand"), "su_data")
+  expect_error(select_stratum(data.frame(), "sand"), "ST4 data from st4_data")
 })
 
 test_that("by is required, and the error lists the columns (#102)", {
@@ -81,7 +81,7 @@ test_that("by is required, and the error lists the columns (#102)", {
                "Column `Depth` not found.*Substratum, Habitat")
   # Any column can be used
   y <- select_stratum(x, "sand", by = "Habitat")
-  expect_equal(rownames(y$comm), c("t2", "t3"))
+  expect_equal(rownames(st4_comm(y)), c("t2", "t3"))
 })
 
 # Metadata with strata columns of different kinds
@@ -96,7 +96,7 @@ coded_data <- function() {
     Observer = c(1, 2, 1, 2, 1, 2)
   )
   metadata$Site_factor <- factor(metadata$Site)
-  read_counts(counts, metadata)
+  st4_data(counts, metadata)
 }
 
 test_that("text strata give no warning", {
@@ -108,7 +108,7 @@ test_that("numeric strata warn, as they may not be groups (#111)", {
   expect_warning(y <- select_stratum(x, 350, by = "Depth"),
                  "`Depth` holds numbers \\(6 distinct values\\)")
   # The selection still runs
-  expect_equal(rownames(y$comm), "t1")
+  expect_equal(rownames(st4_comm(y)), "t1")
   # Text that all reads as numbers warns too, when it isn't shared by many
   # images: here 3 site codes over 6 images, 2 images each
   expect_warning(select_stratum(x, "4", by = "Site"), "`Site` holds numbers")
@@ -126,14 +126,14 @@ numbers_data <- function() {
     Depth = 350 + 1:30,                           # whole metres, all different
     Depth_dec = rep(c(350.5, 412.2, 488.9), 10)   # decimals, repeated
   )
-  read_counts(counts, metadata)
+  st4_data(counts, metadata)
 }
 
 test_that("whole numbers shared by many images are taken as codes (#124)", {
   x <- numbers_data()
   # 30 images / 3 values = 10 per value, at least 5: codes, no warning
   expect_no_warning(y <- select_stratum(x, 4, by = "Site"))
-  expect_equal(nrow(y$comm), 10)
+  expect_equal(nrow(st4_comm(y)), 10)
   expect_no_warning(select_stratum(x, "4", by = "Site_text"))
   expect_no_warning(select_stratum(x, 200, by = "Band"))
 })
@@ -151,7 +151,7 @@ test_that("decimals and mostly-unique numbers still warn (#124)", {
 test_that("factor and observer columns give no warning", {
   x <- coded_data()
   expect_no_warning(y <- select_stratum(x, "4", by = "Site_factor"))
-  expect_equal(rownames(y$comm), c("t2", "t5"))
+  expect_equal(rownames(st4_comm(y)), c("t2", "t5"))
   # Observers are often numbered, so their column is not checked
   expect_no_warning(select_stratum(x, 1, by = "Observer"))
 })

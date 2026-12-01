@@ -11,7 +11,7 @@ curve_data <- function() {
     Area_seabed_m2 = c(5, 6, 5, 7, 5, 6),
     Substratum = "sand"
   )
-  select_stratum(read_counts(counts, metadata), "sand", by = "Substratum")
+  select_stratum(st4_data(counts, metadata), "sand", by = "Substratum")
 }
 
 # Three images that are all the same, so every random order gives the same
@@ -20,7 +20,7 @@ same_images <- function() {
   counts <- data.frame(image = c("t1", "t2", "t3"), a = 2, b = 1)
   metadata <- data.frame(FileName = c("t1", "t2", "t3"), Area_seabed_m2 = 5,
                          Substratum = "sand")
-  select_stratum(read_counts(counts, metadata), "sand", by = "Substratum")
+  select_stratum(st4_data(counts, metadata), "sand", by = "Substratum")
 }
 
 test_that("gives the right answer when every order is the same", {
@@ -59,7 +59,7 @@ test_that("running totals give the same answer as re-summing at each step", {
     for (r in seq_len(times)) {
       order <- sample(6, 10, replace = TRUE)
       for (i in 1:10) {
-        pooled <- colSums(x$comm[order[1:i], , drop = FALSE])
+        pooled <- colSums(st4_comm(x)[order[1:i], , drop = FALSE])
         rich[r, i] <- vegan::specnumber(pooled)
         shan[r, i] <- vegan::diversity(pooled, "shannon")
       }
@@ -102,7 +102,7 @@ test_that("richness, area and individuals never drop along the curve", {
       expect_true(all(diff(out[[col]]) >= 0), info = paste(col, replace))
     }
     # Richness can never be more than the taxa in the data
-    expect_true(all(out$upper <= ncol(x$comm)))
+    expect_true(all(out$upper <= ncol(st4_comm(x))))
   }
 })
 
@@ -156,9 +156,9 @@ test_that("warns and stops where it should", {
   x <- curve_data()
   counts <- data.frame(image = c("a", "b"), sp = c(1, 2))
   meta <- data.frame(FileName = c("a", "b"), Area_seabed_m2 = c(5, 5))
-  expect_warning(su_curve(read_counts(counts, meta), times = 5, seed = 1),
+  expect_warning(su_curve(st4_data(counts, meta), times = 5, seed = 1),
                  "No stratum selected")
-  expect_error(su_curve(x$comm), "su_data")
+  expect_error(su_curve(st4_comm(x)), "ST4 data from st4_data")
   sus <- build_sample_units(x, type = "images", size = 2, seed = 1)
   expect_error(su_curve(sus), "must hold single images")
   expect_error(su_curve(x, tims = 5), "Did you mean `times`")

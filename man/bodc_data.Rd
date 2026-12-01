@@ -5,8 +5,7 @@
 \title{BODC example data}
 \description{
 Real seabed image annotations from the abyssal Pacific, published by the
-British Oceanographic Data Centre (BODC) under a CC BY 4.0 licence. Used by
-the BODC demo script, \code{inst/scripts/demo_bodc.R}.
+British Oceanographic Data Centre (BODC) under a CC BY 4.0 licence.
 }
 \details{
 Three CSV files:
@@ -86,7 +85,7 @@ observer changes the results, not differences between places.
 \examples{
 counts_file <- system.file("extdata", "bodc_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "bodc_metadata.csv", package = "ST4")
-x <- read_counts(counts_file, metadata_file)
+x <- st4_data(counts_file, metadata_file)
 x
 
 labels <- read.csv(system.file("extdata", "bodc_labels.csv", package = "ST4"))

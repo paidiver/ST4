@@ -30,7 +30,7 @@
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' x <- read_counts(counts_file, metadata_file)
+#' x <- st4_data(counts_file, metadata_file)
 #' x
 #' @name synthetic_data
 NULL
@@ -39,8 +39,8 @@ NULL
 #'
 #' The synthetic data (see [synthetic_data]) laid out as real annotated image
 #' data is shared: image metadata in the iFDO metadata template and
-#' annotations and labels in the BODC v3 submission templates. For testing
-#' how ST4 reads iFDO data. None of the values come from a real survey.
+#' annotations and labels in the BODC v3 submission templates, for reading
+#' with [st4_data()]. None of the values come from a real survey.
 #'
 #' * `synthetic_ifdo_images.xlsx`: sheet `Event items`, one row per image
 #'   with `image-filename`, `image-datetime`, `image-latitude`,
@@ -70,7 +70,18 @@ NULL
 #' made by `data-raw/synthetic_ifdo.R`.
 #'
 #' @examples
-#' system.file("extdata", "synthetic_ifdo_images.xlsx", package = "ST4")
+#' ifdo <- function(name) {
+#'   system.file("extdata", paste0("synthetic_ifdo_", name, ".xlsx"),
+#'               package = "ST4")
+#' }
+#' if (requireNamespace("readxl", quietly = TRUE)) {
+#'   # Counts from the reviewed annotations
+#'   x <- st4_data(ifdo("annotations"), ifdo("images"), labels = ifdo("labels"))
+#'   x
+#'
+#'   # Observer 1's own labels
+#'   st4_data(ifdo("annotations"), ifdo("images"), creator = "Observer 1")
+#' }
 #' @name synthetic_ifdo
 NULL
 

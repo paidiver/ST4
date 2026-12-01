@@ -13,7 +13,7 @@ sample_size_data(
 )
 }
 \arguments{
-\item{x}{An \code{su_data} object: single images from \code{\link[=read_counts]{read_counts()}} or
+\item{x}{ST4 data: single images from \code{\link[=st4_data]{st4_data()}} or
 \code{\link[=select_stratum]{select_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
 
 \item{delta}{Smallest true differences to detect, in \% of the mean. One
@@ -60,7 +60,7 @@ to use a different number. If the data has fewer than 2 strata, the
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-x <- select_stratum(read_counts(counts_file, metadata_file), "hard", by = "Substratum")
+x <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
 sample_size_data(x, delta = c(40, 80),
                  metrics = c("richness", "density", "shannon"))
 }

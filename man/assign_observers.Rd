@@ -17,7 +17,7 @@ assign_observers(
 )
 }
 \arguments{
-\item{x}{Image metadata: an \code{su_data} object from \code{\link[=read_counts]{read_counts()}} or
+\item{x}{Image metadata: ST4 data from \code{\link[=st4_data]{st4_data()}} or
 \code{\link[=select_stratum]{select_stratum()}}, or a data frame with one row per image. Images do not
 need to be annotated yet.}
 

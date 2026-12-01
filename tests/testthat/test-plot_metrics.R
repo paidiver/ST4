@@ -11,7 +11,7 @@ plot_data <- function() {
     Area_seabed_m2 = c(5, 6, 5, 7, 5, 6),
     Substratum = "sand"
   )
-  select_stratum(read_counts(counts, metadata, data_citation = "Test images"),
+  select_stratum(st4_data(counts, metadata, data_citation = "Test images"),
                  "sand", by = "Substratum")
 }
 
@@ -110,7 +110,7 @@ test_that("each plot is on its own page, not drawn over the last one (#71)", {
 })
 
 test_that("the CV plot key names strata when the unit counts match (#101)", {
-  x <- read_counts(
+  x <- st4_data(
     system.file("extdata", "bodc_counts.csv", package = "ST4"),
     system.file("extdata", "bodc_metadata.csv", package = "ST4"))
   o1 <- metric_cv(select_stratum(x, "Observer 1", by = "Observer"), "richness")

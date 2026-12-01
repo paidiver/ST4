@@ -1,6 +1,6 @@
 #' Metrics for each image or sample unit
 #'
-#' Calculates community metrics for each row of an `su_data` object. All the
+#' Calculates community metrics for each row of ST4 data. All the
 #' diversity calculations are done by vegan. This function only picks the
 #' right vegan function and puts the results in one table.
 #'
@@ -44,7 +44,7 @@
 #' no individuals or where every individual is a different taxon (alpha is
 #' then infinitely high). Both need whole-number counts.
 #'
-#' @param x An `su_data` object: single images from [read_counts()] or
+#' @param x ST4 data: single images from [st4_data()] or
 #'   [select_stratum()], or composite SUs from [build_sample_units()].
 #' @param metrics Names of the metrics to calculate (see the table above),
 #'   and/or named functions. Defaults to richness.
@@ -60,7 +60,7 @@
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' x <- read_counts(counts_file, metadata_file)
+#' x <- st4_data(counts_file, metadata_file)
 #'
 #' # Richness only
 #' head(su_metrics(x))
@@ -76,21 +76,19 @@
 #'   chao = function(x) vegan::estimateR(x)["S.chao1", ])))
 #' @export
 su_metrics <- function(x, metrics = "richness", ...) {
-  if (!inherits(x, "su_data")) {
-    stop("`x` must be an su_data object from read_counts().", call. = FALSE)
-  }
+  check_st4_data(x)
   metrics <- as_metric_list(metrics)
 
-  comm <- x$comm
-  area <- x$meta[[x$settings$area]]
+  comm <- st4_comm(x)
+  area <- st4_meta(x)[[st4_settings(x)$area]]
   empty <- rowSums(comm) == 0
   if (any(empty) && any(is_diversity_metric(unlist(metrics)))) {
-    warning(sum(empty), " of ", length(empty), " ", x$settings$unit,
+    warning(sum(empty), " of ", length(empty), " ", st4_settings(x)$unit,
             " have no individuals. Diversity indices for these are as vegan ",
             "gives them (Shannon 0, Simpson 1, inverse Simpson Inf).",
             call. = FALSE)
   }
-  undefined_metric_warnings(comm, unlist(metrics), x$settings$unit)
+  undefined_metric_warnings(comm, unlist(metrics), st4_settings(x)$unit)
 
   values <- lapply(names(metrics), function(name) {
     m <- metrics[[name]]
@@ -107,11 +105,11 @@ su_metrics <- function(x, metrics = "richness", ...) {
   names(values) <- names(metrics)
 
   out <- data.frame(id = rownames(comm), values, check.names = FALSE)
-  names(out)[1] <- x$settings$id
+  names(out)[1] <- st4_settings(x)$id
   rownames(out) <- NULL
   structure(out, data = describe_data(x), stratum = describe_stratum(x),
-            unit = x$settings$unit,
-            data_citation = x$settings$data_citation,
+            unit = st4_settings(x)$unit,
+            data_citation = st4_settings(x)$data_citation,
             data_settings = data_settings(x),
             class = c("su_metrics", "data.frame"))
 }
@@ -147,7 +145,7 @@ su_metrics <- function(x, metrics = "richness", ...) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 #' m <- su_metrics(sand, c("richness", "density"))
 #' summary(m)
 #'
@@ -385,7 +383,7 @@ as_metric_list <- function(metrics) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' x <- select_stratum(read_counts(counts_file, metadata_file), "hard", by = "Substratum")
+#' x <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
 #' metric_cv(x, c("richness", "density", "shannon"))
 #' @export
 metric_cv <- function(x, metrics = "richness", ...) {
@@ -398,8 +396,8 @@ metric_cv <- function(x, metrics = "richness", ...) {
                cv = s$cv)
   })
   structure(do.call(rbind, rows), data = describe_data(x),
-            n_total = nrow(x$comm),
-            data_citation = x$settings$data_citation,
+            n_total = nrow(st4_comm(x)),
+            data_citation = st4_settings(x)$data_citation,
             data_settings = data_settings(x),
             class = c("metric_cv", "data.frame"))
 }

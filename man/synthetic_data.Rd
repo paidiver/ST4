@@ -32,7 +32,7 @@ in their place by changing the file paths. They are made by
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-x <- read_counts(counts_file, metadata_file)
+x <- st4_data(counts_file, metadata_file)
 x
 }
 \references{
