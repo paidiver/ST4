@@ -48,3 +48,6 @@ print_plain <- function(x, ...) {
                       row.names = row.names(x)), ...)
   invisible(x)
 }
+
+# `y` when `x` is NULL (base R has this from 4.4)
+`%||%` <- function(x, y) if (is.null(x)) y else x

@@ -19,7 +19,7 @@ cv_data <- function() {
     FileName = c("t1", "t2", "t3", "t4"),
     Area_seabed_m2 = c(2, 5, 8, 10)
   )
-  read_counts(counts, metadata)
+  st4_data(counts, metadata)
 }
 
 test_that("metric_cv gives the right answer on known data", {
@@ -54,8 +54,7 @@ test_that("metric_cv leaves out units where a metric is not finite", {
 test_that("metric_cv gives NA where the CV cannot be calculated", {
   x <- cv_data()
   # Only t2 is left: mean richness 0, and only 1 unit, so no sd or CV
-  x$comm <- x$comm[2, , drop = FALSE]
-  x$meta <- x$meta[2, , drop = FALSE]
+  x <- x[2, ]
   out <- metric_cv(x)
   expect_equal(out$mean, 0)
   expect_true(is.na(out$cv))
@@ -100,7 +99,7 @@ test_that("print flags the metric with the highest CV", {
 test_that("metric_cv and sample_size_data say which data they came from", {
   files <- c(system.file("extdata", "synthetic_counts.csv", package = "ST4"),
              system.file("extdata", "synthetic_metadata.csv", package = "ST4"))
-  x <- select_stratum(read_counts(files[1], files[2]), "hard", by = "Substratum")
+  x <- select_stratum(st4_data(files[1], files[2]), "hard", by = "Substratum")
   # The synthetic data has 30 images in the hard substratum
   label <- "Data: 30 images, stratum Substratum = hard"
   expect_output(print(metric_cv(x)), label)
@@ -110,7 +109,7 @@ test_that("metric_cv and sample_size_data say which data they came from", {
 test_that("works on the synthetic data", {
   files <- c(system.file("extdata", "synthetic_counts.csv", package = "ST4"),
              system.file("extdata", "synthetic_metadata.csv", package = "ST4"))
-  x <- select_stratum(read_counts(files[1], files[2]), "hard", by = "Substratum")
+  x <- select_stratum(st4_data(files[1], files[2]), "hard", by = "Substratum")
   out <- sample_size_data(x, delta = 40, metrics = c("richness", "density"))
   expect_equal(nrow(out), 2)
   expect_true(all(out$n_delta_40 >= 2, na.rm = TRUE))
@@ -128,13 +127,13 @@ strata_cv_data <- function() {
     Area_seabed_m2 = rep(5, 6),
     Substratum = c("sand", "sand", "sand", "sand", "hard", "mud")
   )
-  read_counts(counts, metadata)
+  st4_data(counts, metadata)
 }
 
 test_that("the number of strata comes from the data", {
   x <- select_stratum(strata_cv_data(), "sand", by = "Substratum")
   # sand, hard and mud: 3 strata
-  expect_equal(x$settings$n_strata, 3)
+  expect_equal(st4_settings(x)$n_strata, 3)
   out <- sample_size_data(x, delta = 40)
   expect_equal(attr(out, "settings")$n_strata, 3)
   expect_equal(out$n_delta_40, sample_size(out$cv, 40, n_strata = 3))
@@ -161,7 +160,7 @@ test_that("the n_strata setting is used without a stratum", {
 test_that("composite SUs keep the number of strata", {
   x <- select_stratum(strata_cv_data(), "sand", by = "Substratum")
   sus <- build_sample_units(x, type = "images", size = 2, seed = 1)
-  expect_equal(sus$settings$n_strata, 3)
+  expect_equal(st4_settings(sus)$n_strata, 3)
 })
 
 test_that("delta must be at least 0.1", {

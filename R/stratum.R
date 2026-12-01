@@ -4,7 +4,7 @@
 #' that share a tag in a metadata column: a substratum or habitat, but also a
 #' depth band, site, observer, weather or tide state. Sample units are built
 #' and compared within a single stratum, so this is usually the step after
-#' [read_counts()].
+#' [st4_data()].
 #'
 #' The number of different strata in the column is kept and used as the
 #' number of strata compared by [sample_size_data()].
@@ -21,19 +21,19 @@
 #' give no warning. To silence the warning for other codes, make the column a
 #' factor first with [factor()]. Observer columns are not checked.
 #'
-#' @param x An `su_images` object from [read_counts()].
+#' @param x ST4 data from [st4_data()].
 #' @param stratum The stratum to keep, for example `"sand"`.
 #' @param by Name of the metadata column that holds the strata, such as
 #'   `"Substratum"`. Any column can be used. There is no default, as the
 #'   column names differ from one dataset to the next.
 #'
-#' @return An `su_images` object holding only the images in `stratum`. The chosen
-#'   column and stratum are kept in `x$settings$by` and `x$settings$stratum`,
-#'   and the number of strata in that column in `x$settings$n_strata`.
+#' @return ST4 data holding only the images in `stratum`. The chosen column,
+#'   the stratum and the number of strata in that column are kept in its
+#'   settings (see [run_settings()]).
 #'
 #' @examples
 #' counts <- data.frame(
-#'   image = c("t1", "t2", "t3"),
+#'   FileName = c("t1", "t2", "t3"),
 #'   asterias = c(2, 0, 1),
 #'   cerianthid = c(0, 3, 1)
 #' )
@@ -42,20 +42,19 @@
 #'   Area_seabed_m2 = c(7.4, 6.9, 7.1),
 #'   Substratum = c("hard", "sand", "sand")
 #' )
-#' x <- read_counts(counts, metadata)
+#' x <- st4_data(counts, metadata)
 #' select_stratum(x, "sand", by = "Substratum")
 #' @export
 select_stratum <- function(x, stratum, by) {
-  if (!inherits(x, "su_data")) {
-    stop("`x` must be an su_data object from read_counts().", call. = FALSE)
-  }
-  columns <- setdiff(names(x$meta), c(x$settings$id, x$settings$area))
+  check_st4_data(x)
+  s <- st4_settings(x)
+  columns <- setdiff(names(st4_meta(x)), c(s$id, s$area))
   if (missing(by)) {
     stop("`by` is needed: the metadata column that holds the strata. ",
          "Columns in the metadata: ", paste(columns, collapse = ", "), ".",
          call. = FALSE)
   }
-  if (!is.character(by) || length(by) != 1 || !by %in% names(x$meta)) {
+  if (!is.character(by) || length(by) != 1 || !by %in% columns) {
     stop("Column `", paste(by, collapse = ", "), "` not found in the ",
          "metadata. Columns in the metadata: ",
          paste(columns, collapse = ", "), ".", call. = FALSE)
@@ -65,7 +64,7 @@ select_stratum <- function(x, stratum, by) {
          call. = FALSE)
   }
 
-  values <- x$meta[[by]]
+  values <- x[[by]]
   check_categorical(values, by)
   keep <- !is.na(values) & values == stratum
   if (!any(keep)) {
@@ -73,17 +72,11 @@ select_stratum <- function(x, stratum, by) {
          show_some(sort(unique(values)), n = 20), call. = FALSE)
   }
 
-  meta <- x$meta[keep, , drop = FALSE]
-  rownames(meta) <- NULL
-  out <- new_su_data(x$comm[keep, , drop = FALSE], meta,
-                     id = x$settings$id, area = x$settings$area,
-                     data_citation = x$settings$data_citation,
-                     kind = class(x)[1])
-  out$settings$by <- by
-  out$settings$stratum <- stratum
+  out <- x[keep, ]
+  rownames(out) <- NULL
   # Number of strata in the data, for sample_size_data()
-  out$settings$n_strata <- length(unique(values[!is.na(values)]))
-  out
+  set_st4_settings(out, by = by, stratum = stratum,
+                   n_strata = length(unique(values[!is.na(values)])))
 }
 
 # Warns if a strata column looks like measurements rather than groups: it

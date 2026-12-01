@@ -1,7 +1,7 @@
 #' Settings used to make a result
 #'
 #' Gets every setting behind a result in one place, like [stats::getCall()]
-#' does for a model. Works on the data from [read_counts()],
+#' does for a model. Works on the data from [st4_data()],
 #' [select_stratum()] and [build_sample_units()], and on the results of
 #' [su_metrics()], [metric_cv()], [sample_size_table()], [sample_size_data()]
 #' and [su_curve()].
@@ -21,7 +21,7 @@
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 #' sus <- build_sample_units(sand, type = "area", size = 150, seed = 1)
 #' run_settings(sus)
 #'
@@ -41,7 +41,7 @@ run_settings.default <- function(x, ...) {
 }
 
 #' @export
-run_settings.su_data <- function(x, ...) {
+run_settings.st4_data <- function(x, ...) {
   new_settings(data_settings(x))
 }
 
@@ -103,22 +103,22 @@ print.st4_settings <- function(x, ...) {
   invisible(x)
 }
 
-# Settings of an su_data object, for run_settings() and for results made
+# Settings of ST4 data, for run_settings() and for results made
 # from it. NULL entries are dropped by new_settings().
 data_settings <- function(x) {
-  s <- x$settings
+  s <- st4_settings(x)
   out <- list(
     data_citation = s$data_citation,
-    units = paste(nrow(x$comm), s$unit),
+    units = paste(nrow(st4_comm(x)), s$unit),
     stratum_column = s$by,
     stratum = s$stratum,
     n_strata = s$n_strata
   )
-  if (inherits(x, "su_composite")) {
+  if (is_composite(x)) {
     out <- c(out, list(
       su_type = s$sample_units$type,
       su_size = s$sample_units$size,
-      images_used = sum(x$meta$n_images),
+      images_used = sum(st4_meta(x)$n_images),
       images_dropped = s$n_dropped,
       seed = s$seed
     ))

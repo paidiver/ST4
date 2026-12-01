@@ -33,7 +33,7 @@ each by its number of units, or by its stratum if those are the same.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 images <- metric_cv(sand, c("richness", "density"))
 plot(images)
 

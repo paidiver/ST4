@@ -1,8 +1,8 @@
 #' Summarise survey data before analysis
 #'
 #' A quick check of the data before working out metrics and sample sizes,
-#' in place of the summary that [summary()] gives for a list. Works on
-#' single images (`su_images`) and composite sample units (`su_composite`).
+#' in place of the summary that [summary()] gives for a data frame. Works on
+#' single images and composite sample units.
 #'
 #' It gives:
 #' * Units with no individuals. Many empty units mean the units are too
@@ -17,36 +17,37 @@
 #' * For composite SUs: images per SU, and how many were left over and
 #'   dropped.
 #'
-#' @param object An `su_data` object: single images from [read_counts()] or
+#' @param object ST4 data: single images from [st4_data()] or
 #'   [select_stratum()], or composite SUs from [build_sample_units()].
 #' @param top Number of most common taxa to show.
 #' @param ... Not used.
 #'
-#' @return A `summary.su_data` object: a list of the values above, printed
+#' @return A `summary.st4_data` object: a list of the values above, printed
 #'   as a short report.
 #'
 #' @examples
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 #' summary(sand)
 #'
 #' # The same for composite sample units
 #' summary(build_sample_units(sand, seed = 1))
 #' @export
-summary.su_data <- function(object, top = 5, ...) {
+summary.st4_data <- function(object, top = 5, ...) {
+  check_st4_data(object)
   check_count(top, "top", min = 1)
-  comm <- object$comm
-  s <- object$settings
+  comm <- st4_comm(object)
+  s <- st4_settings(object)
   per_unit <- rowSums(comm)
-  area <- object$meta[[s$area]]
+  area <- st4_meta(object)[[s$area]]
   per_taxon <- colSums(comm)
   seen <- per_taxon[per_taxon > 0]
   common <- utils::head(sort(seen, decreasing = TRUE), top)
 
   out <- list(
-    kind = class(object)[1],
+    composite = is_composite(object),
     data = describe_data(object),
     data_citation = s$data_citation,
     unit = s$unit,
@@ -62,17 +63,17 @@ summary.su_data <- function(object, top = 5, ...) {
                         individuals = unname(common),
                         share = 100 * unname(common) / sum(comm))
   )
-  if (inherits(object, "su_composite")) {
-    out$images_per_su <- range_stats(object$meta$n_images)
-    out$images_used <- sum(object$meta$n_images)
+  if (is_composite(object)) {
+    out$images_per_su <- range_stats(st4_meta(object)$n_images)
+    out$images_used <- sum(st4_meta(object)$n_images)
     out$n_dropped <- s$n_dropped
   }
-  structure(out, class = "summary.su_data")
+  structure(out, class = "summary.st4_data")
 }
 
 #' @export
-print.summary.su_data <- function(x, ...) {
-  one <- if (x$kind == "su_composite") "SU" else "image"
+print.summary.st4_data <- function(x, ...) {
+  one <- if (x$composite) "SU" else "image"
   cat("Summary of the data\n")
   cat("Data: ", x$data, "\n", sep = "")
   cat("Data citation: ", x$data_citation, "\n\n", sep = "")

@@ -21,7 +21,7 @@ metrics_data <- function() {
     FileName = c("t1", "t2", "t3", "t4"),
     Area_seabed_m2 = c(2, 5, 8, 10)
   )
-  read_counts(counts, metadata)
+  st4_data(counts, metadata)
 }
 
 test_that("richness is the default", {
@@ -70,9 +70,9 @@ test_that("matches calling vegan directly", {
     su_metrics(x, c("richness", "shannon", "simpson", "invsimpson"))
   )
 
-  expect_equal(out$richness, unname(vegan::specnumber(x$comm)))
+  expect_equal(out$richness, unname(vegan::specnumber(st4_comm(x))))
   for (index in c("shannon", "simpson", "invsimpson")) {
-    expect_equal(out[[index]], unname(vegan::diversity(x$comm, index)))
+    expect_equal(out[[index]], unname(vegan::diversity(st4_comm(x), index)))
   }
 })
 
@@ -121,9 +121,9 @@ test_that("takes any metric as a named function", {
 test_that("works on a selected stratum and the synthetic data", {
   files <- c(system.file("extdata", "synthetic_counts.csv", package = "ST4"),
              system.file("extdata", "synthetic_metadata.csv", package = "ST4"))
-  x <- select_stratum(read_counts(files[1], files[2]), "sand", by = "Substratum")
+  x <- select_stratum(st4_data(files[1], files[2]), "sand", by = "Substratum")
   out <- su_metrics(x, c("richness", "density"))
-  expect_equal(nrow(out), nrow(x$comm))
+  expect_equal(nrow(out), nrow(st4_comm(x)))
   expect_true(all(out$richness >= 0))
 })
 
@@ -135,7 +135,7 @@ test_that("stops on bad metrics", {
   expect_error(su_metrics(x, list(bad = function(m) 1:2)), "one value per row")
   expect_error(su_metrics(x, c("richness", "richness")), "unique")
   expect_error(su_metrics(x, character(0)), "at least one")
-  expect_error(su_metrics(data.frame()), "su_data")
+  expect_error(su_metrics(data.frame()), "ST4 data from st4_data")
 })
 
 test_that("summary gives the survey design values for each metric", {
@@ -212,7 +212,7 @@ test_that("summary says when no CV can be worked out", {
   counts <- data.frame(image = c("a", "b"), sp = c(0, 0))
   meta <- data.frame(FileName = c("a", "b"), Area_seabed_m2 = c(5, 5))
   # Richness 0 and 0: mean 0, so no CV
-  s <- summary(su_metrics(read_counts(counts, meta)))
+  s <- summary(su_metrics(st4_data(counts, meta)))
   expect_true(is.na(s$cv))
   expect_equal(s$zeros, 2)
   expect_output(print(s), "No CV could be worked out")
@@ -253,7 +253,7 @@ test_that("Fisher's alpha matches vegan, NA where it has no meaning", {
   out <- res$value
   expect_true(all(is.na(out$fisher[2:3])))
   expect_equal(out$fisher[c(1, 4)],
-               unname(vegan::fisher.alpha(x$comm[c(1, 4), ])))
+               unname(vegan::fisher.alpha(st4_comm(x)[c(1, 4), ])))
   # Check t1 against the formula S = alpha ln(1 + N / alpha), S = 2, N = 4
   a <- out$fisher[1]
   # (vegan solves for alpha to about 1e-6)
@@ -284,7 +284,7 @@ test_that("other scales can be given in the name", {
   out <- suppressWarnings(su_metrics(x, c("renyi_0.5", "tsallis_3")))
   expect_equal(names(out), c("FileName", "renyi_0.5", "tsallis_3"))
   expect_equal(out$renyi_0.5,
-               as.numeric(suppressWarnings(vegan::renyi(x$comm, scales = 0.5,
+               as.numeric(suppressWarnings(vegan::renyi(st4_comm(x), scales = 0.5,
                                                         hill = FALSE))))
   expect_error(su_metrics(x, "renyi_"), "Unknown metric")
   expect_error(su_metrics(x, c("renyi", "renyi_1")), "unique")
@@ -293,7 +293,7 @@ test_that("other scales can be given in the name", {
 test_that("new metrics match vegan on the dune data", {
   data("dune", package = "vegan", envir = environment())
   meta <- data.frame(FileName = rownames(dune), Area_seabed_m2 = 1)
-  x <- read_counts(data.frame(site = rownames(dune), dune), meta)
+  x <- st4_data(data.frame(site = rownames(dune), dune), meta)
   out <- su_metrics(x, c("simpson_unb", "fisher", "renyi_2", "tsallis_2"))
   # Every dune site has at least 2 individuals and fewer taxa than
   # individuals, so nothing is set to NA

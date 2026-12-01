@@ -44,43 +44,32 @@ remotes::install_local(".")
 `R CMD INSTALL` needs the dependencies (such as vegan) installed first;
 `install_local()` installs them for you.
 
-## Input data
+## Loading data
 
-Two CSV files (or data frames), joined by image id:
-
-- **Counts:** one row per image, one column per taxon. The first column
-  holds the image ids.
-- **Metadata:** one row per image, with the image id (`FileName`), seabed
-  area in m² (`Area_seabed_m2`) and one or more columns of strata. Other
-  column names can be given to `read_counts()`.
-
-## The demo script
-
-`inst/scripts/demo.R` runs every step on synthetic data (`?synthetic_data`).
-Copy it to your working folder, open it and run each step in turn:
+`st4_data()` loads the counts and metadata into one data frame with one row
+per image: the metadata columns, then one column per taxon. It works like
+any data frame (`View()`, `head()`, `[`, dplyr).
 
 ```r
-file.copy(system.file("scripts", "demo.R", package = "ST4"), "demo.R")
+library(ST4)
+
+# Counts and metadata, the usual input: CSV, .tsv, .xlsx, data frames or tibbles
+survey <- st4_data("counts.csv", "metadata.csv", data_citation = "My survey, 2026")
+
+# One table holding both: name the taxon columns
+survey <- st4_data(single_table = "survey.csv", taxa = c("asterias", "cerianthid"))
+
+# iFDO image metadata and BODC annotations: counted per image and label
+survey <- st4_data("annotations.xlsx", "images.xlsx", labels = "labels.xlsx")
 ```
 
-Each step says what question it answers, with its settings listed just above
-the code. To use your own data, change the file paths in step 1.
+- **Counts:** one row per image, one column per taxon, with the image ids in
+  a `FileName` column or the first column. Or one row per annotation.
+- **Metadata:** one row per image, with the image id (`FileName`), seabed
+  area in m² (`Area_seabed_m2`) and the strata columns. Other column names
+  can be given with `id` and `area`.
 
-Every setting has a default. Change one by giving it to the function, such
-as `sample_size_control(power = 0.8)`, or see them all with `sample_size_control()`,
-`sample_unit_control()` and `su_curve_control()`. `run_settings()` lists
-every setting.
-
-1. **Load the data:** read and join the counts and metadata.
-2. **Pick one stratum:** keep the images with one tag, such as sand.
-3. **Metrics for each image:** how much richness varies (CV about 94%).
-4. **Number of SUs needed:** with single images, about 144.
-5. **SU size curves:** the metrics settle by about 150 m².
-6. **Composite SUs:** with SUs of 150 m², 6 are needed.
-7. **Survey plan:** about 126 images and 920 m² per stratum.
-
-`inst/scripts/demo_bodc.R` runs the same steps on real data from BODC
-(`?bodc_data`), with two observers as strata, and compares them.
+Example data: `?synthetic_data`, `?synthetic_ifdo` and `?bodc_data`.
 
 ## Splitting images between observers
 

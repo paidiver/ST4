@@ -6,8 +6,8 @@
 \description{
 The synthetic data (see \link{synthetic_data}) laid out as real annotated image
 data is shared: image metadata in the iFDO metadata template and
-annotations and labels in the BODC v3 submission templates. For testing
-how ST4 reads iFDO data. None of the values come from a real survey.
+annotations and labels in the BODC v3 submission templates, for reading
+with \code{\link[=st4_data]{st4_data()}}. None of the values come from a real survey.
 }
 \details{
 \itemize{
@@ -40,5 +40,16 @@ individuals are in the image file but have no annotations. The files are
 made by \code{data-raw/synthetic_ifdo.R}.
 }
 \examples{
-system.file("extdata", "synthetic_ifdo_images.xlsx", package = "ST4")
+ifdo <- function(name) {
+  system.file("extdata", paste0("synthetic_ifdo_", name, ".xlsx"),
+              package = "ST4")
+}
+if (requireNamespace("readxl", quietly = TRUE)) {
+  # Counts from the reviewed annotations
+  x <- st4_data(ifdo("annotations"), ifdo("images"), labels = ifdo("labels"))
+  x
+
+  # Observer 1's own labels
+  st4_data(ifdo("annotations"), ifdo("images"), creator = "Observer 1")
+}
 }

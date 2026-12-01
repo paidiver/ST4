@@ -4,7 +4,7 @@ run_data <- function() {
   metadata <- data.frame(FileName = paste0("t", 1:8),
                          Area_seabed_m2 = c(5, 6, 5, 7, 5, 6, 5, 6),
                          Substratum = rep(c("sand", "hard"), c(6, 2)))
-  read_counts(counts, metadata, data_citation = "Test images")
+  st4_data(counts, metadata, data_citation = "Test images")
 }
 
 test_that("settings of single images", {

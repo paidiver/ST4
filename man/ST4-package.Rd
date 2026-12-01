@@ -19,12 +19,11 @@ row per piece.
 survey is designed around (n in Equation 1 of Durden et al. 2016, see
 \code{\link[=sample_size]{sample_size()}}). There are two kinds:
 \itemize{
-\item \strong{Single-image SU}: one image. \code{\link[=read_counts]{read_counts()}} and \code{\link[=select_stratum]{select_stratum()}}
-give these, as an \code{su_images} object.
+\item \strong{Single-image SU}: one image, a row of the data from \code{\link[=st4_data]{st4_data()}}
+and \code{\link[=select_stratum]{select_stratum()}}.
 \item \strong{Composite SU}: several images chosen at random from one stratum and
 pooled until they reach a target size (seabed area, individuals or
-number of images). \code{\link[=build_sample_units]{build_sample_units()}} gives these, as an
-\code{su_composite} object.
+number of images). \code{\link[=build_sample_units]{build_sample_units()}} gives these.
 }
 \item \strong{Stratum}: a group of images that share a tag in the metadata. Any
 column can hold the strata: substratum or habitat, but also depth band,
@@ -35,7 +34,7 @@ sets the degrees of freedom in Equation 1.
 }
 
 In one analysis each image is either its own SU or part of one composite
-SU, never both. Both kinds are \code{su_data} objects, so \code{\link[=su_metrics]{su_metrics()}},
+SU, never both. Both kinds are ST4 data frames, so \code{\link[=su_metrics]{su_metrics()}},
 \code{\link[=metric_cv]{metric_cv()}} and \code{\link[=sample_size_data]{sample_size_data()}} work on either. The number of
 images needed for a survey is the number of SUs times the images per SU.
 }

@@ -202,7 +202,7 @@ print.sample_size_table <- function(x, ...) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' x <- select_stratum(read_counts(counts_file, metadata_file), "hard", by = "Substratum")
+#' x <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
 #' sample_size_data(x, delta = c(40, 80),
 #'                  metrics = c("richness", "density", "shannon"))
 #' @export
@@ -212,8 +212,8 @@ sample_size_data <- function(x, delta, metrics = "richness",
   ctl <- resolve_control(control, list(...), sample_size_control)
   # Number of strata from the data, unless the user set it
   from_data <- !"n_strata" %in% attr(ctl, "changed") &&
-    isTRUE(x$settings$n_strata >= 2)
-  if (from_data) ctl$n_strata <- x$settings$n_strata
+    isTRUE(st4_settings(x)$n_strata >= 2)
+  if (from_data) ctl$n_strata <- st4_settings(x)$n_strata
   out <- metric_cv(x, metrics)
 
   for (d in delta) {

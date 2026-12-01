@@ -17,7 +17,7 @@
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' hard <- select_stratum(read_counts(counts_file, metadata_file), "hard", by = "Substratum")
+#' hard <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
 #' plot(su_metrics(hard, c("richness", "density", "shannon")))
 #' @export
 plot.su_metrics <- function(x, metrics = NULL,
@@ -100,7 +100,7 @@ draw_histogram_panel <- function(p, bottom, top) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 #' images <- metric_cv(sand, c("richness", "density"))
 #' plot(images)
 #'
@@ -158,7 +158,7 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 #' sus <- build_sample_units(sand, seed = 1)
 #' plot(sample_size_data(sus, delta = c(20, 40), metrics = c("richness",
 #'                                                           "density")))

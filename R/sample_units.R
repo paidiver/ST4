@@ -77,11 +77,11 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #' target size. The images are in a random order, so the images used are still
 #' a random selection.
 #'
-#' The result is an `su_data` object with one row per SU, so [su_metrics()],
+#' The result is ST4 data with one row per SU, so [su_metrics()],
 #' [metric_cv()] and [sample_size_data()] work on SUs the same way as on
 #' images. Counts and seabed area are summed over the images in each SU.
 #'
-#' @param x An `su_images` object, from [select_stratum()]. Composite SUs
+#' @param x Single images, from [select_stratum()]. Composite SUs
 #'   cannot be used.
 #' @param control Settings from [sample_unit_control()], or a list of them.
 #' @param seed Seed for the random order. The same seed gives the same SUs.
@@ -91,11 +91,10 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #' @param ... Settings to change, given straight to this function instead of
 #'   through `control`. For example `type = "images"`.
 #'
-#' @return An `su_composite` object, with class
-#'   `c("su_composite", "su_data")` and one row per SU. Its metadata has the
-#'   columns `SU` (SU id), the seabed area and `n_images`. The images in each SU
-#'   are listed in `x$members`, and the settings used and the number of images
-#'   dropped are kept in `x$settings`.
+#' @return ST4 data with one row per SU. Its metadata columns are `SU` (SU
+#'   id), the seabed area and `n_images`, then the summed counts. The images
+#'   in each SU are listed by [su_members()], and the settings used and the
+#'   number of images dropped are kept in its settings (see [run_settings()]).
 #'
 #' @references
 #' Benoist, N.M.A., Morris, K.J., Bett, B.J., et al. (2019). Monitoring mosaic
@@ -106,12 +105,12 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 #'
 #' # SUs of about 150 m² each
 #' sus <- build_sample_units(sand, seed = 1)
 #' sus
-#' head(sus$members)
+#' head(su_members(sus))
 #'
 #' # Metrics and CVs work on SUs the same way as on images
 #' metric_cv(sus, c("richness", "density"))
@@ -123,22 +122,24 @@ build_sample_units <- function(x, control = sample_unit_control(),
                                seed = NULL, ...) {
   check_su_images(x)
   control <- resolve_control(control, list(...), sample_unit_control)
-  if (is.null(x$settings$stratum)) {
+  s <- st4_settings(x)
+  comm_x <- st4_comm(x)
+  if (is.null(s$stratum)) {
     warning("No stratum selected, so SUs may mix strata. Use ",
             "select_stratum() first.", call. = FALSE)
   }
 
   order <- if (is.null(seed)) {
-    sample(nrow(x$comm))
+    sample(nrow(x))
   } else {
-    withr::with_seed(seed, sample(nrow(x$comm)))
+    withr::with_seed(seed, sample(nrow(x)))
   }
 
-  area <- x$meta[[x$settings$area]]
+  area <- x[[s$area]]
   image_size <- switch(control$type,
     area = area,
-    individuals = rowSums(x$comm),
-    images = rep(1, nrow(x$comm))
+    individuals = rowSums(comm_x),
+    images = rep(1, nrow(x))
   )
   su <- group_images(image_size[order], control$size)
   if (all(is.na(su))) {
@@ -152,26 +153,23 @@ build_sample_units <- function(x, control = sample_unit_control(),
   used <- order[!is.na(su)]
   su <- su[!is.na(su)]
   su_ids <- sprintf(paste0("SU_%0", nchar(max(su)), "d"), su)
-  comm <- rowsum(x$comm[used, , drop = FALSE], su_ids, reorder = FALSE)
+  comm <- rowsum(comm_x[used, , drop = FALSE], su_ids, reorder = FALSE)
   meta <- data.frame(SU = rownames(comm),
                      area = as.vector(rowsum(area[used], su_ids,
                                              reorder = FALSE)),
                      n_images = as.vector(table(factor(su_ids,
                                                       rownames(comm)))))
-  names(meta)[2] <- x$settings$area
+  names(meta)[2] <- s$area
+  rownames(comm) <- NULL
 
-  out <- new_su_data(comm, meta, id = "SU", area = x$settings$area,
-                     data_citation = x$settings$data_citation,
-                     kind = "su_composite")
-  out$settings$by <- x$settings$by
-  out$settings$stratum <- x$settings$stratum
-  out$settings$n_strata <- x$settings$n_strata
-  out$settings$sample_units <- control
-  out$settings$n_dropped <- nrow(x$comm) - length(used)
-  out$settings$seed <- seed
-  out$members <- data.frame(SU = su_ids, image = rownames(x$comm)[used])
-  names(out$members)[2] <- x$settings$id
-  out
+  members <- data.frame(SU = su_ids, image = rownames(comm_x)[used])
+  names(members)[2] <- s$id
+  new_st4_data(meta, comm, list(
+    id = "SU", area = s$area, unit = "composite SUs",
+    data_citation = s$data_citation, by = s$by, stratum = s$stratum,
+    n_strata = s$n_strata, sample_units = control,
+    n_dropped = nrow(x) - length(used), seed = seed, members = members
+  ))
 }
 
 # Walks through the image sizes in order, adding each image to the current SU

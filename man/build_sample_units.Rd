@@ -7,7 +7,7 @@
 build_sample_units(x, control = sample_unit_control(), seed = NULL, ...)
 }
 \arguments{
-\item{x}{An \code{su_images} object, from \code{\link[=select_stratum]{select_stratum()}}. Composite SUs
+\item{x}{Single images, from \code{\link[=select_stratum]{select_stratum()}}. Composite SUs
 cannot be used.}
 
 \item{control}{Settings from \code{\link[=sample_unit_control]{sample_unit_control()}}, or a list of them.}
@@ -21,11 +21,10 @@ your R session. If \code{NULL}, the session's random numbers are used, so
 through \code{control}. For example \code{type = "images"}.}
 }
 \value{
-An \code{su_composite} object, with class
-\code{c("su_composite", "su_data")} and one row per SU. Its metadata has the
-columns \code{SU} (SU id), the seabed area and \code{n_images}. The images in each SU
-are listed in \code{x$members}, and the settings used and the number of images
-dropped are kept in \code{x$settings}.
+ST4 data with one row per SU. Its metadata columns are \code{SU} (SU
+id), the seabed area and \code{n_images}, then the summed counts. The images
+in each SU are listed by \code{\link[=su_members]{su_members()}}, and the settings used and the
+number of images dropped are kept in its settings (see \code{\link[=run_settings]{run_settings()}}).
 }
 \description{
 Puts the images in a random order and groups them into composite sample
@@ -41,7 +40,7 @@ that do not reach the target are dropped, so every SU is at least the
 target size. The images are in a random order, so the images used are still
 a random selection.
 
-The result is an \code{su_data} object with one row per SU, so \code{\link[=su_metrics]{su_metrics()}},
+The result is ST4 data with one row per SU, so \code{\link[=su_metrics]{su_metrics()}},
 \code{\link[=metric_cv]{metric_cv()}} and \code{\link[=sample_size_data]{sample_size_data()}} work on SUs the same way as on
 images. Counts and seabed area are summed over the images in each SU.
 }
@@ -49,12 +48,12 @@ images. Counts and seabed area are summed over the images in each SU.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(read_counts(counts_file, metadata_file), "sand", by = "Substratum")
+sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
 
 # SUs of about 150 m² each
 sus <- build_sample_units(sand, seed = 1)
 sus
-head(sus$members)
+head(su_members(sus))
 
 # Metrics and CVs work on SUs the same way as on images
 metric_cv(sus, c("richness", "density"))

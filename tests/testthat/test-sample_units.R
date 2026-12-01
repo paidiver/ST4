@@ -11,7 +11,7 @@ units_data <- function() {
     Area_seabed_m2 = c(5, 5, 5, 5, 5, 5, 5),
     Substratum = c(rep("sand", 6), "hard")
   )
-  select_stratum(read_counts(counts, metadata), "sand", by = "Substratum")
+  select_stratum(st4_data(counts, metadata), "sand", by = "Substratum")
 }
 
 test_that("group_images adds images until the target is reached", {
@@ -30,43 +30,43 @@ test_that("group_images adds images until the target is reached", {
 test_that("groups a set number of images and drops the leftover", {
   # 6 images in SUs of 4 images: 1 SU, 2 images dropped
   y <- build_sample_units(units_data(), type = "images", size = 4, seed = 1)
-  expect_s3_class(y, c("su_composite", "su_data"), exact = TRUE)
-  expect_equal(nrow(y$comm), 1)
-  expect_equal(y$meta$n_images, 4)
-  expect_equal(y$settings$n_dropped, 2)
+  expect_s3_class(y, c("st4_data", "data.frame"), exact = TRUE)
+  expect_equal(nrow(st4_comm(y)), 1)
+  expect_equal(y$n_images, 4)
+  expect_equal(st4_settings(y)$n_dropped, 2)
   # 4 images of 5 m² each: 4 * 5 = 20 m²
-  expect_equal(y$meta$Area_seabed_m2, 20)
-  expect_equal(y$settings$unit, "composite SUs")
+  expect_equal(y$Area_seabed_m2, 20)
+  expect_equal(st4_settings(y)$unit, "composite SUs")
 })
 
 test_that("groups by area", {
   # Images of 5 m² with a target of 12 m²: 5, 10, 15 >= 12, so 3 images and
   # 15 m² per SU. 6 images make 2 SUs with none left over.
   y <- build_sample_units(units_data(), type = "area", size = 12, seed = 1)
-  expect_equal(y$meta$n_images, c(3, 3))
-  expect_equal(y$meta$Area_seabed_m2, c(15, 15))
-  expect_equal(y$settings$n_dropped, 0)
+  expect_equal(y$n_images, c(3, 3))
+  expect_equal(y$Area_seabed_m2, c(15, 15))
+  expect_equal(st4_settings(y)$n_dropped, 0)
 })
 
 test_that("groups by individuals, each SU at least the target", {
   y <- build_sample_units(units_data(), type = "individuals", size = 4,
                           seed = 1)
-  expect_true(all(rowSums(y$comm) >= 4))
+  expect_true(all(rowSums(st4_comm(y)) >= 4))
 })
 
 test_that("SU counts are the sums of their images", {
   x <- units_data()
   y <- build_sample_units(x, type = "images", size = 2, seed = 3)
-  for (su in rownames(y$comm)) {
-    images <- y$members$FileName[y$members$SU == su]
-    expect_equal(y$comm[su, ], colSums(x$comm[images, , drop = FALSE]))
+  for (su in rownames(st4_comm(y))) {
+    images <- su_members(y)$FileName[su_members(y)$SU == su]
+    expect_equal(st4_comm(y)[su, ], colSums(st4_comm(x)[images, , drop = FALSE]))
   }
   # Sand individuals: asterias 2 + 0 + 1 + 4 + 0 + 3 = 10 and cerianthid
   # 0 + 3 + 1 + 0 + 0 + 2 = 6, total 16. SUs of 2 images use all 6 images.
-  expect_equal(sum(y$comm), 16)
+  expect_equal(sum(st4_comm(y)), 16)
   # Each image is in at most one SU
-  expect_false(anyDuplicated(y$members$FileName) > 0)
-  expect_setequal(y$members$FileName, rownames(x$comm))
+  expect_false(anyDuplicated(su_members(y)$FileName) > 0)
+  expect_setequal(su_members(y)$FileName, rownames(st4_comm(x)))
 })
 
 test_that("SUs on real-sized data keep to the rules for any seed", {
@@ -75,29 +75,29 @@ test_that("SUs on real-sized data keep to the rules for any seed", {
   target <- 50
   for (seed in 1:5) {
     y <- build_sample_units(x, type = "area", size = target, seed = seed)
-    area <- y$meta$Area_seabed_m2
-    image_area <- x$meta$Area_seabed_m2[match(y$members$FileName,
-                                              x$meta$FileName)]
+    area <- y$Area_seabed_m2
+    image_area <- x$Area_seabed_m2[match(su_members(y)$FileName,
+                                              x$FileName)]
     # Members are listed in the order they were added, so the last one per
     # SU is the image that took it past the target
-    last <- !duplicated(y$members$SU, fromLast = TRUE)
+    last <- !duplicated(su_members(y)$SU, fromLast = TRUE)
     # Every SU reaches the target, and goes over by less than one image:
     # without its last image it would be under the target
     expect_true(all(area >= target))
     expect_true(all(area - image_area[last] < target))
     # Each image is used at most once
-    expect_false(anyDuplicated(y$members$FileName) > 0)
+    expect_false(anyDuplicated(su_members(y)$FileName) > 0)
     # Totals are kept: SUs plus dropped images give back the whole stratum
-    dropped <- setdiff(rownames(x$comm), y$members$FileName)
-    expect_equal(length(dropped), y$settings$n_dropped)
-    expect_equal(colSums(y$comm) + colSums(x$comm[dropped, , drop = FALSE]),
-                 colSums(x$comm))
-    expect_equal(sum(area) + sum(x$meta$Area_seabed_m2[
-      x$meta$FileName %in% dropped]), sum(x$meta$Area_seabed_m2))
+    dropped <- setdiff(rownames(st4_comm(x)), su_members(y)$FileName)
+    expect_equal(length(dropped), st4_settings(y)$n_dropped)
+    expect_equal(colSums(st4_comm(y)) + colSums(st4_comm(x)[dropped, , drop = FALSE]),
+                 colSums(st4_comm(x)))
+    expect_equal(sum(area) + sum(x$Area_seabed_m2[
+      x$FileName %in% dropped]), sum(x$Area_seabed_m2))
     # The dropped images together never reach the target, or they would
     # have made another SU
-    expect_true(sum(x$meta$Area_seabed_m2[
-      x$meta$FileName %in% dropped]) < target)
+    expect_true(sum(x$Area_seabed_m2[
+      x$FileName %in% dropped]) < target)
   }
 })
 
@@ -108,7 +108,7 @@ test_that("the same seed gives the same SUs and leaves the session alone", {
   a <- build_sample_units(x, type = "images", size = 2, seed = 7)
   expect_equal(.Random.seed, before)
   b <- build_sample_units(x, type = "images", size = 2, seed = 7)
-  expect_equal(a$members, b$members)
+  expect_equal(su_members(a), su_members(b))
 })
 
 test_that("without a seed it uses the session's random numbers", {
@@ -117,18 +117,17 @@ test_that("without a seed it uses the session's random numbers", {
   a <- build_sample_units(x, type = "images", size = 2)
   set.seed(5)
   b <- build_sample_units(x, type = "images", size = 2)
-  expect_equal(a$members, b$members)
+  expect_equal(su_members(a), su_members(b))
 })
 
 test_that("later steps work on SUs", {
   y <- build_sample_units(units_data(), type = "images", size = 2, seed = 1)
   m <- su_metrics(y, "abundance")
   expect_equal(names(m), c("SU", "abundance"))
-  expect_equal(m$SU, rownames(y$comm))
+  expect_equal(m$SU, rownames(st4_comm(y)))
   expect_output(print(metric_cv(y, "abundance")), "3 composite SUs")
-  expect_output(print(y), "^su_composite")
-  expect_output(print(y), "Composite SUs: 3")
-  expect_output(print(y), "Built by: images, at least 2 images each")
+  expect_output(print(y), "^ST4 data: 3 composite SUs")
+  expect_output(print(y), "SUs built by: images, at least 2 images each")
   expect_output(print(y), "Images used: 6, 0 left over")
   # 6 images in SUs of 2: every SU has 2
   expect_output(print(y), "Images per SU: 2\n")
@@ -136,25 +135,25 @@ test_that("later steps work on SUs", {
 
 test_that("keeps the stratum and data citation", {
   y <- build_sample_units(units_data(), type = "images", size = 2, seed = 1)
-  expect_equal(y$settings$stratum, "sand")
-  expect_equal(y$settings$by, "Substratum")
-  expect_equal(y$settings$data_citation, "No Data Citation")
+  expect_equal(st4_settings(y)$stratum, "sand")
+  expect_equal(st4_settings(y)$by, "Substratum")
+  expect_equal(st4_settings(y)$data_citation, "No Data Citation")
 })
 
 test_that("warns when no stratum is selected", {
   counts <- data.frame(image = c("a", "b"), sp = c(1, 2))
   meta <- data.frame(FileName = c("a", "b"), Area_seabed_m2 = c(5, 5))
-  x <- read_counts(counts, meta)
+  x <- st4_data(counts, meta)
   expect_warning(build_sample_units(x, type = "images", size = 1, seed = 1),
                  "No stratum selected")
 })
 
 test_that("stops on bad input", {
   x <- units_data()
-  expect_error(build_sample_units(x$comm), "su_data")
+  expect_error(build_sample_units(st4_comm(x)), "ST4 data from st4_data")
   y <- build_sample_units(x, type = "images", size = 2, seed = 1)
   expect_error(build_sample_units(y),
-               "must hold single images.*holds composite SUs \\(su_composite\\)")
+               "must hold single images.*holds composite SUs")
   # 6 images of 5 m² is 30 m², less than one 1000 m² SU
   expect_error(build_sample_units(x, size = 1000), "Not enough images")
   expect_error(build_sample_units(x, tpye = "images"), "Did you mean `type`")
@@ -173,14 +172,14 @@ test_that("control has defaults for each type", {
 
 test_that("composite SUs keep the seed and show a range of images per SU", {
   y <- build_sample_units(units_data(), type = "images", size = 2, seed = 5)
-  expect_equal(y$settings$seed, 5)
+  expect_equal(st4_settings(y)$seed, 5)
   # SUs of at least 6 individuals, seed 2 order: t5, t1, t6, t4, t2, t3
   # SU_1: t5 + t1 + t6 = 0 + 2 + 5 = 7 individuals, 3 images
   # SU_2: t4 + t2 = 4 + 3 = 7 individuals, 2 images
   # t3 (2 individuals) is left over
   z <- build_sample_units(units_data(), type = "individuals", size = 6,
                           seed = 2)
-  expect_equal(z$meta$n_images, c(3, 2))
+  expect_equal(z$n_images, c(3, 2))
   expect_output(print(z), "Images per SU: 2 to 3")
   expect_output(print(z), "Images used: 5, 1 left over")
   # n_images is not listed as other metadata

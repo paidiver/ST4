@@ -39,8 +39,8 @@ test_that("composite SUs with a fixed seed", {
   expect_snapshot({
     sus
     summary(sus)
-    sus$meta
-    head(sus$members)
+    st4_meta(sus)
+    head(su_members(sus))
     summary(su_metrics(sus, metrics))
     sample_size_data(sus, delta = 40, metrics = metrics)
   })

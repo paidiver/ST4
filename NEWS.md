@@ -5,9 +5,14 @@ settings are not confirmed yet (#42).
 
 ## Input and strata
 
-* `read_counts()` reads counts and image metadata (CSV files or data frames)
-  and joins them by image id, with a data citation carried through every
-  result.
+* `st4_data()` loads counts and image metadata into one data frame, one row
+  per image, joined by image id. Takes two tables (the usual input) or a
+  single table with its taxon columns named; CSV, tab-separated or xlsx
+  files, data frames or tibbles. Also reads iFDO image metadata and BODC
+  annotations, counted per image and label (reviewed annotations, or those
+  of chosen creators). A data citation is carried through every result.
+* The data is a data frame (`st4_data`) that works with `View()`, `[` and
+  dplyr. `su_members()` lists the images in each composite SU.
 * `select_stratum()` keeps the images in one stratum. A stratum is any group
   of images sharing a tag in a metadata column (substratum, habitat, depth
   band, site, observer). `by` names the column and is required. It warns if
@@ -50,20 +55,17 @@ settings are not confirmed yet (#42).
   hold every setting, with defaults.
 * `run_settings()` lists every setting behind any result.
 
-## Example data and demos
+## Example data
 
 * Synthetic data (600 images) as CSVs, and the same data in iFDO / BODC
   submission format (`?synthetic_data`, `?synthetic_ifdo`).
 * Real data from BODC (CC BY 4.0): the KM1808 interobserver comparison, with
   observers as strata (`?bodc_data`).
-* Two step-by-step demo scripts, `inst/scripts/demo.R` and
-  `inst/scripts/demo_bodc.R`.
 
 ## Known limits
 
 * Default settings are still to be confirmed (#42).
 * No automatic rule yet for where the SU size curves level off (#24, #107).
   The SU size is read off the curves.
-* iFDO / BODC files cannot be read directly yet (#34).
 * One stratum at a time; comparing several strata side by side is planned
   (#130).

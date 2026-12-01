@@ -14,13 +14,13 @@ test_that("the shipped files can be rebuilt exactly", {
                    readLines(files[["metadata"]]))
 })
 
-test_that("the files load with read_counts()", {
+test_that("the files load with st4_data()", {
   files <- synthetic_files()
-  x <- read_counts(files[["counts"]], files[["metadata"]])
+  x <- st4_data(files[["counts"]], files[["metadata"]])
 
-  expect_s3_class(x, "su_data")
-  expect_equal(dim(x$comm), c(600, 40))
-  expect_true(all(colSums(x$comm) > 0))
+  expect_s3_class(x, "st4_data")
+  expect_equal(dim(st4_comm(x)), c(600, 40))
+  expect_true(all(colSums(st4_comm(x)) > 0))
 })
 
 test_that("the files have the same layout as the real files", {
@@ -39,8 +39,8 @@ test_that("the files have the same layout as the real files", {
 
 test_that("hard substrata have more individuals per image than sand", {
   files <- synthetic_files()
-  x <- read_counts(files[["counts"]], files[["metadata"]])
-  per_image <- function(s) mean(rowSums(select_stratum(x, s, by = "Substratum")$comm))
+  x <- st4_data(files[["counts"]], files[["metadata"]])
+  per_image <- function(s) mean(rowSums(st4_comm(select_stratum(x, s, by = "Substratum"))))
   expect_gt(per_image("hard"), 5 * per_image("sand"))
 })
 
