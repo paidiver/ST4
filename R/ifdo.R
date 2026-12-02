@@ -136,10 +136,16 @@ annotations_to_counts <- function(ann, image_ids, labels = NULL,
   }
 
   images <- as.character(ann[["image-filename"]])
+  # Annotated images missing from the metadata have no area or strata, so
+  # their annotations are left out
   not_in_meta <- setdiff(images, image_ids)
   if (length(not_in_meta) > 0) {
-    stop(length(not_in_meta), " annotated images are not in the metadata: ",
-         show_some(not_in_meta), call. = FALSE)
+    drop <- images %in% not_in_meta
+    warning(length(not_in_meta), " annotated images are not in the ",
+            "metadata, so their ", sum(drop), " annotations are left out: ",
+            show_some(not_in_meta), call. = FALSE)
+    ann <- ann[!drop, , drop = FALSE]
+    images <- images[!drop]
   }
 
   used <- ann[["annotation-label-name"]]

@@ -41,7 +41,7 @@ summary.st4_data <- function(object, top = 5, ...) {
   comm <- st4_comm(object)
   s <- st4_settings(object)
   per_unit <- rowSums(comm)
-  area <- st4_meta(object)[[s$area]]
+  area <- st4_area(object)
   per_taxon <- colSums(comm)
   seen <- per_taxon[per_taxon > 0]
   common <- utils::head(sort(seen, decreasing = TRUE), top)
@@ -88,8 +88,10 @@ print.summary.st4_data <- function(x, ...) {
       round(100 * x$empty / x$n_units), "%)\n", sep = "")
   cat("  Individuals per ", one, ": ", format_range(x$individuals), "\n",
       sep = "")
-  cat("  Seabed area per ", one, ": ",
-      format_range(x$area, " m\u00b2"), "\n", sep = "")
+  if (!anyNA(x$area)) {
+    cat("  Seabed area per ", one, ": ",
+        format_range(x$area, " m\u00b2"), "\n", sep = "")
+  }
 
   cat("Taxa: ", x$taxa_seen, " seen, of ", x$n_taxa, " in the data\n",
       sep = "")

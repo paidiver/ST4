@@ -10,7 +10,9 @@ settings are not confirmed yet (#42).
   single table with its taxon columns named; CSV, tab-separated or xlsx
   files, data frames or tibbles. Also reads iFDO image metadata and BODC
   annotations, counted per image and label (reviewed annotations, or those
-  of chosen creators). A data citation is carried through every result.
+  of chosen creators). Row names are used as image ids when there is no id
+  column (as in vegan's data), and the seabed area is optional. A data
+  citation is carried through every result.
 * The data is a data frame (`st4_data`) that works with `View()`, `[` and
   dplyr. `su_members()` lists the images in each composite SU.
 * `select_stratum()` keeps the images in one stratum. A stratum is any group

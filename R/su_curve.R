@@ -194,7 +194,7 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
 draw_curves <- function(x, metrics, times, steps, max_images, replace) {
   comm <- st4_comm(x)
   n <- nrow(comm)
-  image_area <- st4_meta(x)[[st4_settings(x)$area]]
+  image_area <- st4_area(x)
   values <- array(NA_real_, dim = c(times, length(steps), length(metrics)),
                   dimnames = list(NULL, NULL, names(metrics)))
   area <- individuals <- matrix(NA_real_, times, length(steps))
@@ -294,6 +294,10 @@ plot.su_curve <- function(x, metrics = NULL,
       !all(x_axis %in% sizes) || anyDuplicated(x_axis)) {
     stop("`x_axis` must be one or two of \"area\", \"individuals\" and ",
          "\"images\".", call. = FALSE)
+  }
+  # No seabed areas in the data: number of images instead
+  if (all(is.na(x$area)) && "area" %in% x_axis) {
+    x_axis <- unique(replace(x_axis, x_axis == "area", "images"))
   }
   if (is.null(metrics)) metrics <- unique(x$metric)
   missing <- setdiff(metrics, x$metric)

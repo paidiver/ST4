@@ -135,7 +135,11 @@ build_sample_units <- function(x, control = sample_unit_control(),
     withr::with_seed(seed, sample(nrow(x)))
   }
 
-  area <- x[[s$area]]
+  if (control$type == "area" && !has_area(x)) {
+    stop("SUs by area need a seabed area column, and this data has none. ",
+         "Use type = \"images\" or \"individuals\".", call. = FALSE)
+  }
+  area <- st4_area(x)
   image_size <- switch(control$type,
     area = area,
     individuals = rowSums(comm_x),
@@ -159,7 +163,7 @@ build_sample_units <- function(x, control = sample_unit_control(),
                                              reorder = FALSE)),
                      n_images = as.vector(table(factor(su_ids,
                                                       rownames(comm)))))
-  names(meta)[2] <- s$area
+  if (is.null(s$area)) meta$area <- NULL else names(meta)[2] <- s$area
   rownames(comm) <- NULL
 
   members <- data.frame(SU = su_ids, image = rownames(comm_x)[used])

@@ -80,7 +80,11 @@ su_metrics <- function(x, metrics = "richness", ...) {
   metrics <- as_metric_list(metrics)
 
   comm <- st4_comm(x)
-  area <- st4_meta(x)[[st4_settings(x)$area]]
+  if ("density" %in% unlist(metrics) && !has_area(x)) {
+    stop("Density needs a seabed area column, and this data has none.",
+         call. = FALSE)
+  }
+  area <- st4_area(x)
   empty <- rowSums(comm) == 0
   if (any(empty) && any(is_diversity_metric(unlist(metrics)))) {
     warning(sum(empty), " of ", length(empty), " ", st4_settings(x)$unit,
