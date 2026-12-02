@@ -33,10 +33,13 @@ file, a data frame with a \code{label-name} column, or a vector of names.}
 creators (\code{annotation-creator} column).}
 
 \item{id}{Name of the image id column. Defaults to \code{"FileName"}, or
-\code{"image-filename"} for iFDO metadata.}
+\code{"image-filename"} for iFDO metadata. If there is no such column, the
+row names are used, as in vegan's data (\code{vegan::dune}).}
 
 \item{area}{Name of the seabed area column, in m². Defaults to
-\code{"Area_seabed_m2"}, or \code{"image-area-square-meter"} for iFDO metadata.}
+\code{"Area_seabed_m2"}, or \code{"image-area-square-meter"} for iFDO metadata.
+The area is optional: without it, density and SUs built by area are not
+available.}
 
 \item{data_citation}{Free text describing or citing the data, such as
 \code{"Haig Fras AUV survey 2012, Benoist et al. (2019)"}. It is carried
@@ -91,7 +94,8 @@ Annotations in the BODC annotation template (\code{.xlsx} with an
 "annotation-attributes" sheet), or any table with the columns
 \code{image-filename} and \code{annotation-label-name}, can be given as \code{counts}.
 Each annotation is one individual, so they are counted per image and
-label. Images with no annotations get counts of 0.
+label. Images with no annotations get counts of 0. Annotations of images
+that are not in the metadata are left out, with a warning.
 
 Annotations that have been reviewed often appear twice: the observer's
 label and the reviewer's. If the \code{annotation-human-reviewer} column shows
@@ -121,6 +125,10 @@ x
 # One table holding both
 both <- merge(metadata, counts)
 st4_data(single_table = both, taxa = c("asterias", "cerianthid"))
+
+# vegan's dune data: ids in the row names, no seabed area
+data(dune, dune.env, package = "vegan")
+st4_data(single_table = cbind(dune, dune.env), taxa = names(dune))
 
 # The synthetic example data from CSV files
 st4_data(system.file("extdata", "synthetic_counts.csv", package = "ST4"),

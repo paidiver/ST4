@@ -34,7 +34,8 @@
 #' "annotation-attributes" sheet), or any table with the columns
 #' `image-filename` and `annotation-label-name`, can be given as `counts`.
 #' Each annotation is one individual, so they are counted per image and
-#' label. Images with no annotations get counts of 0.
+#' label. Images with no annotations get counts of 0. Annotations of images
+#' that are not in the metadata are left out, with a warning.
 #'
 #' Annotations that have been reviewed often appear twice: the observer's
 #' label and the reviewer's. If the `annotation-human-reviewer` column shows
@@ -56,9 +57,12 @@
 #' @param creator For annotations: count only the annotations by these
 #'   creators (`annotation-creator` column).
 #' @param id Name of the image id column. Defaults to `"FileName"`, or
-#'   `"image-filename"` for iFDO metadata.
+#'   `"image-filename"` for iFDO metadata. If there is no such column, the
+#'   row names are used, as in vegan's data (`vegan::dune`).
 #' @param area Name of the seabed area column, in m². Defaults to
 #'   `"Area_seabed_m2"`, or `"image-area-square-meter"` for iFDO metadata.
+#'   The area is optional: without it, density and SUs built by area are not
+#'   available.
 #' @param data_citation Free text describing or citing the data, such as
 #'   `"Haig Fras AUV survey 2012, Benoist et al. (2019)"`. It is carried
 #'   through every later step and shown in printouts. It cannot be left
@@ -88,6 +92,10 @@
 #' both <- merge(metadata, counts)
 #' st4_data(single_table = both, taxa = c("asterias", "cerianthid"))
 #'
+#' # vegan's dune data: ids in the row names, no seabed area
+#' data(dune, dune.env, package = "vegan")
+#' st4_data(single_table = cbind(dune, dune.env), taxa = names(dune))
+#'
 #' # The synthetic example data from CSV files
 #' st4_data(system.file("extdata", "synthetic_counts.csv", package = "ST4"),
 #'          system.file("extdata", "synthetic_metadata.csv", package = "ST4"))
@@ -105,6 +113,8 @@ st4_data <- function(counts = NULL, metadata = NULL, single_table = NULL,
                      taxa = NULL, labels = NULL, creator = NULL, id = NULL,
                      area = NULL, data_citation = "No Data Citation") {
   check_text(data_citation, "data_citation")
+  id_given <- !is.null(id)
+  area_given <- !is.null(area)
 
   if (!is.null(single_table)) {
     if (!is.null(counts) || !is.null(metadata)) {
@@ -114,6 +124,7 @@ st4_data <- function(counts = NULL, metadata = NULL, single_table = NULL,
     table <- read_input(single_table, "single_table")
     id <- id %||% "FileName"
     area <- area %||% "Area_seabed_m2"
+    if (!id_given) table <- row_name_ids(table, id)
     check_taxa_arg(taxa, table, id)
     metadata <- table[setdiff(names(table), taxa)]
     counts <- table[c(if (id %in% names(table)) id, taxa)]
@@ -135,14 +146,29 @@ st4_data <- function(counts = NULL, metadata = NULL, single_table = NULL,
       "Area_seabed_m2"
   }
   metadata <- drop_blank_columns(metadata)
-  for (col in c(id, area)) {
-    if (!col %in% names(metadata)) {
-      stop("Column `", col, "` not found in the metadata. Give the column ",
-           "name with `", if (col == id) "id" else "area", "`.",
-           call. = FALSE)
+  if (!id_given && is.null(single_table)) {
+    metadata <- row_name_ids(metadata, id)
+  }
+  if (!id %in% names(metadata)) {
+    stop("Column `", id, "` not found in the metadata. Give the image id ",
+         "column with `id`.", call. = FALSE)
+  }
+  # Seabed area is optional: without it, density and SUs by area can't be
+  # worked out
+  if (!area %in% names(metadata)) {
+    if (area_given) {
+      stop("Column `", area, "` not found in the metadata.", call. = FALSE)
     }
+    message("No seabed area column (`", area, "`), so density and SUs by ",
+            "area are not available. Give the area column with `area`.")
+    area <- NULL
   }
   meta_ids <- as.character(metadata[[id]])
+  dups <- unique(meta_ids[duplicated(meta_ids)])
+  if (length(dups) > 0) {
+    stop(length(dups), " image ids repeated in the metadata: ",
+         show_some(dups), ". Each image must have one row.", call. = FALSE)
+  }
 
   if (is.null(single_table) && is_annotations(counts)) {
     counts <- annotations_to_counts(read_annotations(counts), meta_ids,
@@ -152,7 +178,13 @@ st4_data <- function(counts = NULL, metadata = NULL, single_table = NULL,
     if (!is.null(labels) || !is.null(creator)) {
       stop("`labels` and `creator` are only for annotations.", call. = FALSE)
     }
-    if (is.null(single_table)) counts <- read_input(counts, "counts")
+    if (is.null(single_table)) {
+      counts <- read_input(counts, "counts")
+      # Row names as ids only if there is no id column: every column numeric
+      if (!id_given && all(vapply(counts, is.numeric, logical(1)))) {
+        counts <- row_name_ids(counts, id, quiet = TRUE)
+      }
+    }
   }
 
   # Image ids: the `id` column of the counts, or else the first column (which
@@ -185,7 +217,7 @@ st4_data <- function(counts = NULL, metadata = NULL, single_table = NULL,
   meta[[id]] <- as.character(meta[[id]])
   meta <- meta[c(id, setdiff(names(meta), id))]
   rownames(meta) <- NULL
-  check_positive(meta[[area]], area)
+  if (!is.null(area)) check_positive(meta[[area]], area)
 
   new_st4_data(meta, comm, list(id = id, area = area, unit = "images",
                                 data_citation = trimws(data_citation)))
@@ -222,6 +254,14 @@ st4_comm <- function(x) {
 st4_meta <- function(x) {
   as.data.frame(x)[setdiff(names(x), st4_settings(x)$taxa)]
 }
+
+# Seabed area of each row, or NA if the data has no area column
+st4_area <- function(x) {
+  area <- st4_settings(x)$area
+  if (is.null(area)) rep(NA_real_, nrow(x)) else x[[area]]
+}
+
+has_area <- function(x) !is.null(st4_settings(x)$area)
 
 # Changes the settings of `x`, keeping the rest
 set_st4_settings <- function(x, ...) {
@@ -311,8 +351,9 @@ print.st4_data <- function(x, ...) {
   s <- st4_settings(x)
   comm <- st4_comm(x)
   cat("ST4 data: ", nrow(x), " ", s$unit, ", ", ncol(comm), " taxa, ",
-      sum(comm), " individuals, ",
-      format(sum(x[[s$area]]), digits = 6), " m\u00b2 of seabed\n", sep = "")
+      sum(comm), " individuals",
+      if (has_area(x)) paste0(", ", format(sum(x[[s$area]]), digits = 6),
+                              " m\u00b2 of seabed"), "\n", sep = "")
   cat("Data citation: ", s$data_citation, "\n", sep = "")
   cat("Stratum: ", describe_stratum(x), "\n", sep = "")
   if (is_composite(x)) {
@@ -374,6 +415,18 @@ read_input <- function(x, name) {
     stop("Can't read `", name, "` from a .", tools::file_ext(x), " file. ",
          "Use .csv, .tsv, .txt, .xlsx or a data frame.", call. = FALSE)
   )
+}
+
+# Row names as the image id column, when there is no id column and the row
+# names are real names (as in vegan's data), not 1, 2, 3 made by R
+row_name_ids <- function(x, id, quiet = FALSE) {
+  if (id %in% names(x) || .row_names_info(x) < 0) return(x)
+  if (!quiet) message("Using the row names as image ids (`", id, "`).")
+  ids <- data.frame(rownames(x), stringsAsFactors = FALSE)
+  names(ids) <- id
+  out <- cbind(ids, x)
+  rownames(out) <- NULL
+  out
 }
 
 drop_blank_columns <- function(x) {

@@ -277,9 +277,56 @@ test_that("annotations can be a plain table, one row per individual", {
   x <- st4_data(ann, metadata_df(),
                 labels = c("asterias", "cerianthid", "ophiuroid"))
   expect_equal(unname(st4_comm(x)[, "ophiuroid"]), c(0, 0, 0))
-  # An annotated image missing from the metadata
+  # An annotated image missing from the metadata is left out, with a warning
   ann$`image-filename`[4] <- "t9"
-  expect_error(st4_data(ann, metadata_df()), "not in the metadata: t9")
+  expect_warning(st4_data(ann, metadata_df()), "not in the metadata.*t9")
   expect_error(st4_data(counts_df(), metadata_df(), creator = "A"),
                "only for annotations")
+})
+
+# ---- Data without ids or areas -----------------------------------------------
+
+test_that("row names are used as ids, as in vegan's dune data", {
+  skip_if_not_installed("vegan")
+  data("dune", "dune.env", package = "vegan", envir = environment())
+  # One table, ids only in the row names, no area column
+  expect_message(
+    expect_message(
+      x <- st4_data(single_table = cbind(dune, dune.env), taxa = names(dune)),
+      "row names as image ids"),
+    "No seabed area column")
+  expect_equal(x$FileName, rownames(dune))
+  expect_equal(st4_settings(x)$taxa, names(dune))
+  expect_null(st4_settings(x)$area)
+  # Two tables give the same
+  y <- suppressMessages(st4_data(dune, dune.env))
+  expect_equal(st4_comm(y), st4_comm(x))
+})
+
+test_that("without areas, metrics work but density and SUs by area don't", {
+  meta <- metadata_df()[-2]
+  x <- suppressMessages(st4_data(counts_df(), meta))
+  expect_false(has_area(x))
+  expect_output(print(x), "7 individuals\n")
+  expect_equal(su_metrics(x, "abundance")$abundance, c(2, 3, 2))
+  expect_error(su_metrics(x, "density"), "Density needs a seabed area")
+  expect_error(build_sample_units(x, type = "area", size = 10),
+               "SUs by area need a seabed area")
+  sus <- suppressWarnings(build_sample_units(x, type = "images", size = 1,
+                                             seed = 1))
+  expect_equal(names(st4_meta(sus)), c("SU", "n_images"))
+  # An area column named but missing is an error
+  expect_error(st4_data(counts_df(), meta, area = "Area"),
+               "`Area` not found")
+})
+
+test_that("annotations of images missing from the metadata are left out", {
+  ann <- data.frame(`image-filename` = c("t1", "t2", "t9"),
+                    `annotation-label-name` = "asterias", check.names = FALSE)
+  expect_warning(x <- st4_data(ann, metadata_df()),
+                 "1 annotated images are not in the metadata.*t9")
+  expect_equal(sum(st4_comm(x)), 2)
+  # Repeated ids in the metadata stop, before counting
+  m <- rbind(metadata_df(), metadata_df()[1, ])
+  expect_error(st4_data(ann, m), "1 image ids repeated in the metadata: t3")
 })
