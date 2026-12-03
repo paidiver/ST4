@@ -32,7 +32,8 @@ compares all of its values, such as every substratum.
 \details{
 The image id and seabed area columns are left out. Missing values are
 listed as \code{NA}. When printed, the first \code{n} values of each column are
-shown; use \code{print(x, n = Inf)} or \code{\link[=View]{View()}} to see them all.
+shown; use \code{print(x, n = Inf)} or \code{\link[=View]{View()}} to see them all. Subsets, such
+as \code{opts[opts$type == "column", ]}, are plain data frames.
 }
 \examples{
 counts <- data.frame(
