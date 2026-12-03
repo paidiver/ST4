@@ -288,8 +288,15 @@ as.data.frame.st4_data <- function(x, ...) {
   out <- NextMethod()
   if (!is.data.frame(out)) return(out)
   if (all(c(s$id, s$area, s$taxa) %in% names(out))) {
+    # Strata data stays st4_strata while it keeps the columns the strata use
+    strata_cols <- unique(unlist(lapply(s$strata, names)))
+    if (inherits(x, "st4_strata") && all(strata_cols %in% names(out))) {
+      class(out) <- c("st4_strata", "st4_data", "data.frame")
+    } else {
+      if (inherits(x, "st4_strata")) s[c("strata", "n_strata")] <- NULL
+      class(out) <- c("st4_data", "data.frame")
+    }
     attr(out, "st4") <- s
-    class(out) <- c("st4_data", "data.frame")
   } else {
     attr(out, "st4") <- NULL
     class(out) <- "data.frame"
@@ -356,11 +363,17 @@ print.st4_data <- function(x, ...) {
       if (has_area(x)) paste0(", ", format(sum(x[[s$area]]), digits = 6),
                               " m\u00b2 of seabed"), "\n", sep = "")
   cat("Data citation: ", s$data_citation, "\n", sep = "")
-  cat("Stratum: ", describe_stratum(x), "\n", sep = "")
-  if (length(s$strata) > 0 && is.null(s$stratum)) {
-    cat("Strata defined: ", length(s$strata), " (",
-        show_some(names(s$strata), n = 6), "). Take one out with ",
-        "get_stratum().\n", sep = "")
+  if (inherits(x, "st4_strata")) {
+    cat("Strata compared: ", length(s$strata), "\n", sep = "")
+    tab <- strata_table(x)
+    print(utils::head(tab, 10), row.names = FALSE)
+    if (nrow(tab) > 10) {
+      cat("... ", nrow(tab) - 10, " more strata, see strata_table()\n",
+          sep = "")
+    }
+    cat("\n")
+  } else {
+    cat("Stratum: ", describe_stratum(x), "\n", sep = "")
   }
   if (is_composite(x)) {
     control <- s$sample_units

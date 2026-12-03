@@ -13,8 +13,9 @@ get_stratum(x, stratum)
 one stratum is defined.}
 }
 \value{
-ST4 data holding only the images in \code{stratum}. The strata and the
-chosen stratum are kept in its settings (see \code{\link[=run_settings]{run_settings()}}).
+ST4 data (\code{st4_data}) holding only the images in \code{stratum}. The
+strata and the chosen stratum are kept in its settings (see
+\code{\link[=run_settings]{run_settings()}}).
 }
 \description{
 Keeps only the images in one of the strata set by \code{\link[=define_strata]{define_strata()}}.

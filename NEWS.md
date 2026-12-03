@@ -21,7 +21,9 @@ settings are not confirmed yet (#42).
 * `define_strata()` sets the strata to compare: whole columns (one stratum
   per value, or per combination of several columns) or hand-picked strata
   (`list(Substratum = "sand", Observer = "Observer 1")`; AND across columns,
-  OR within one). `get_stratum()` takes out the images of one stratum.
+  OR within one). The result is `st4_strata` data: the same data frame,
+  carrying the strata, printed with a table of them (`strata_table()`).
+  `get_stratum()` takes out the images of one stratum.
 * `summary()` of the data: empty images, individuals and area per image, rare
   and common taxa.
 * `assign_observers()` shares images out between observers for annotation,

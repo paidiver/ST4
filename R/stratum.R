@@ -37,7 +37,10 @@
 #' @param ... Strata: column names (whole columns) or named lists of
 #'   `column = values` (hand-picked strata). See Details.
 #'
-#' @return `x` with the strata kept in its settings (see [run_settings()]).
+#' @return `x` as `st4_strata` data: the same data frame, with the strata
+#'   carried with it. It works as a data frame like the data from
+#'   [st4_data()], and prints the strata first. See them with
+#'   [strata_table()].
 #'
 #' @examples
 #' counts <- data.frame(
@@ -112,8 +115,10 @@ define_strata <- function(x, ...) {
          ". Give each a different name.", call. = FALSE)
   }
   warn_shared_images(strata, meta)
-  set_st4_settings(x, strata = strata, stratum = NULL,
-                   n_strata = length(strata))
+  out <- set_st4_settings(x, strata = strata, stratum = NULL,
+                          n_strata = length(strata))
+  class(out) <- c("st4_strata", "st4_data", "data.frame")
+  out
 }
 
 #' Take out the images of one stratum
@@ -129,8 +134,9 @@ define_strata <- function(x, ...) {
 #' @param stratum Name or number of the stratum. Can be left out when only
 #'   one stratum is defined.
 #'
-#' @return ST4 data holding only the images in `stratum`. The strata and the
-#'   chosen stratum are kept in its settings (see [run_settings()]).
+#' @return ST4 data (`st4_data`) holding only the images in `stratum`. The
+#'   strata and the chosen stratum are kept in its settings (see
+#'   [run_settings()]).
 #'
 #' @examples
 #' counts <- data.frame(
@@ -177,7 +183,17 @@ get_stratum <- function(x, stratum) {
   keep <- stratum_mask(st4_meta(x), strata[[stratum]])
   out <- x[keep, ]
   rownames(out) <- NULL
+  class(out) <- c("st4_data", "data.frame")
   set_st4_settings(out, stratum = stratum)
+}
+
+# Functions that work on one stratum at a time stop when given several
+check_one_stratum <- function(x, fn) {
+  if (inherits(x, "st4_strata")) {
+    stop("`x` holds ", length(st4_settings(x)$strata), " strata. ", fn,
+         "() works on one stratum for now: take one out with ",
+         "get_stratum() first.", call. = FALSE)
+  }
 }
 
 # ---- Helpers -----------------------------------------------------------------
@@ -274,13 +290,39 @@ warn_shared_images <- function(strata, meta) {
           "assumes the strata compared are separate groups.", call. = FALSE)
 }
 
-# One row per stratum: its name, images, and the values used from each
-# column ("(any)" where a column isn't used). Columns of this table can be
-# used to arrange plots by stratum.
+#' The strata defined
+#'
+#' Lists the strata set by [define_strata()]: one row per stratum, with its
+#' number of images and the values it takes from each column used. `(any)`
+#' means the stratum doesn't use that column.
+#'
+#' @param x ST4 data with strata, from [define_strata()].
+#'
+#' @return A data frame with `stratum`, `images`, and one column per
+#'   metadata column used by the strata.
+#'
+#' @examples
+#' counts <- data.frame(
+#'   FileName = paste0("t", 1:4),
+#'   asterias = c(2, 0, 1, 0),
+#'   cerianthid = c(0, 3, 1, 1)
+#' )
+#' metadata <- data.frame(
+#'   FileName = paste0("t", 1:4),
+#'   Area_seabed_m2 = c(7.4, 6.9, 7.1, 7.0),
+#'   Substratum = c("rock", "sand", "sand", "rock"),
+#'   Observer = c("A", "A", "B", "B")
+#' )
+#' x <- define_strata(st4_data(counts, metadata), c("Substratum", "Observer"))
+#' strata_table(x)
+#' @export
 strata_table <- function(x) {
+  check_st4_data(x)
   s <- st4_settings(x)
   strata <- s$strata
-  if (length(strata) == 0) return(NULL)
+  if (length(strata) == 0) {
+    stop("No strata defined. Use define_strata() first.", call. = FALSE)
+  }
   meta <- st4_meta(x)
   columns <- unique(unlist(lapply(strata, names)))
   out <- data.frame(

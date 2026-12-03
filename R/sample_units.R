@@ -123,6 +123,7 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 build_sample_units <- function(x, control = sample_unit_control(),
                                seed = NULL, ...) {
   check_su_images(x)
+  check_one_stratum(x, "build_sample_units")
   control <- resolve_control(control, list(...), sample_unit_control)
   s <- st4_settings(x)
   comm_x <- st4_comm(x)

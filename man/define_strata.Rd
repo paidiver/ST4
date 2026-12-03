@@ -13,7 +13,10 @@ define_strata(x, ...)
 \code{column = values} (hand-picked strata). See Details.}
 }
 \value{
-\code{x} with the strata kept in its settings (see \code{\link[=run_settings]{run_settings()}}).
+\code{x} as \code{st4_strata} data: the same data frame, with the strata
+carried with it. It works as a data frame like the data from
+\code{\link[=st4_data]{st4_data()}}, and prints the strata first. See them with
+\code{\link[=strata_table]{strata_table()}}.
 }
 \description{
 Sets out the strata to compare. A stratum is any group of images that
