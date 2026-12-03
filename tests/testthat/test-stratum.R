@@ -156,45 +156,51 @@ test_that("factor and observer columns give no warning", {
   expect_no_warning(select_stratum(x, 1, by = "Observer"))
 })
 
-test_that("strata_options lists every column as factor levels", {
+test_that("strata_options lists each column, then its values", {
   x <- numbers_data()
   out <- strata_options(x)
   expect_s3_class(out, "strata_options")
-  expect_named(out, c("column", "value", "images"))
+  expect_named(out, c("column", "type", "value", "images"))
   # The id and area columns are left out
   expect_equal(unique(out$column),
                c("Site", "Site_text", "Band", "Depth", "Depth_dec"))
-  # Site: levels 1, 4, 7 with 10 images each
+  # Site: the whole column (30 images), then levels 1, 4, 7 with 10 each
   site <- out[out$column == "Site", ]
-  expect_equal(site$value, c("1", "4", "7"))
-  expect_equal(site$images, c(10L, 10L, 10L))
-  # Depth: 30 different values, 1 image each
-  expect_equal(sum(out$column == "Depth"), 30)
+  expect_equal(site$type, c("column", "value", "value", "value"))
+  expect_equal(site$value, c(NA, "1", "4", "7"))
+  expect_equal(site$images, c(30L, 10L, 10L, 10L))
+  # Depth: 1 column row and 30 values with 1 image each
+  expect_equal(sum(out$column == "Depth" & out$type == "value"), 30)
+  # One column row per column
+  expect_equal(out$column[out$type == "column"], unique(out$column))
 })
 
 test_that("strata_options keeps factor level order and lists NAs", {
   data("dune", package = "vegan", envir = environment())
   data("dune.env", package = "vegan", envir = environment())
   x <- suppressMessages(st4_data(single_table = cbind(dune, dune.env),
-                                           taxa = names(dune)))
+                                 taxa = names(dune)))
   out <- strata_options(x)
   # Moisture is a factor with levels 1, 2, 4, 5
-  expect_equal(out$value[out$column == "Moisture"], c("1", "2", "4", "5"))
-  expect_equal(sum(out$images[out$column == "Use"]), 20)
+  moisture <- out[out$column == "Moisture" & out$type == "value", ]
+  expect_equal(moisture$value, c("1", "2", "4", "5"))
+  expect_equal(out$images[out$column == "Use" & out$type == "column"], 20)
 
   y <- numbers_data()
   y$Site[1:2] <- NA
   site <- strata_options(y)
   site <- site[site$column == "Site", ]
-  # t1 and t2 (sites 1 and 4) now missing: 9, 9, 10 and 2 NA
-  expect_equal(site$images, c(9L, 9L, 10L, 2L))
-  expect_true(is.na(site$value[4]))
+  # t1 and t2 (sites 1 and 4) now missing: column 28 images;
+  # values 9, 9, 10 and 2 NA. The NA row has type "value", the column row
+  # has type "column".
+  expect_equal(site$images, c(28L, 9L, 9L, 10L, 2L))
+  expect_equal(site$type[is.na(site$value)], c("column", "value"))
 })
 
 test_that("strata_options prints the first n values per column", {
   printed <- capture.output(print(strata_options(numbers_data()), n = 5))
-  expect_true("Site (3 values)" %in% printed)
+  expect_true("Site (column: 3 values, 30 images)" %in% printed)
   # Depth: 30 values, 5 shown, 25 more
-  expect_true("Depth (30 values)" %in% printed)
+  expect_true("Depth (column: 30 values, 30 images)" %in% printed)
   expect_true("  ... 25 more" %in% printed)
 })

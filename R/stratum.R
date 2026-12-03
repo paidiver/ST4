@@ -107,19 +107,22 @@ check_categorical <- function(values, column, min_per_code = 5) {
 
 #' List the strata in the data
 #'
-#' Lists every metadata column as a factor: its values (levels) and the
-#' number of images with each. Use it to choose the strata to compare. A
-#' stratum is any group of images that share a tag in a metadata column, such
-#' as a substratum, site or observer.
+#' Lists every metadata column as a factor: the column itself, then its
+#' values (levels), with the number of images for each. Use it to choose the
+#' strata to compare. A stratum is any group of images that share a tag in a
+#' metadata column, such as a substratum, site or observer. A whole column
+#' compares all of its values, such as every substratum.
 #'
 #' The image id and seabed area columns are left out. Missing values are
 #' listed as `NA`. When printed, the first `n` values of each column are
-#' shown.
+#' shown; use `print(x, n = Inf)` or [View()] to see them all.
 #'
 #' @param x ST4 data from [st4_data()].
 #'
-#' @return A data frame with one row per value: `column`, `value` and
-#'   `images` (the number of images with that value).
+#' @return A data frame with `column`, `type`, `value` and `images`. Each
+#'   column has one row of type `"column"` (`value` is `NA`, `images` the
+#'   number of images with a value in it), then one row of type `"value"` per
+#'   value, with the number of images that have it.
 #'
 #' @examples
 #' counts <- data.frame(
@@ -142,11 +145,15 @@ strata_options <- function(x) {
   meta <- st4_meta(x)
   columns <- setdiff(names(meta), c(s$id, s$area))
   rows <- lapply(columns, function(column) {
-    counts <- table(factor(meta[[column]]), useNA = "ifany")
-    data.frame(column = column, value = names(counts),
-               images = as.integer(counts))
+    values <- meta[[column]]
+    counts <- table(factor(values), useNA = "ifany")
+    data.frame(column = column,
+               type = c("column", rep("value", length(counts))),
+               value = c(NA, names(counts)),
+               images = c(sum(!is.na(values)), as.integer(counts)))
   })
   out <- do.call(rbind, c(list(data.frame(column = character(),
+                                           type = character(),
                                            value = character(),
                                            images = integer())), rows))
   rownames(out) <- NULL
@@ -165,9 +172,11 @@ print.strata_options <- function(x, n = 10, ...) {
     return(invisible(x))
   }
   for (column in unique(df$column)) {
-    rows <- df[df$column == column, ]
-    cat(column, " (", nrow(rows), if (nrow(rows) == 1) " value" else " values",
-        ")\n", sep = "")
+    whole <- df[df$column == column & df$type == "column", ]
+    rows <- df[df$column == column & df$type == "value", ]
+    n_values <- sum(!is.na(rows$value))
+    cat(column, " (column: ", n_values, if (n_values == 1) " value, " else
+          " values, ", whole$images, " images)\n", sep = "")
     shown <- utils::head(rows, n)
     value <- ifelse(is.na(shown$value), "NA", shown$value)
     cat(sprintf("  %-*s  %d\n", max(nchar(value)), value, shown$images),

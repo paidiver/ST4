@@ -17,19 +17,22 @@ strata_options(x)
 \item{...}{Not used.}
 }
 \value{
-A data frame with one row per value: \code{column}, \code{value} and
-\code{images} (the number of images with that value).
+A data frame with \code{column}, \code{type}, \code{value} and \code{images}. Each
+column has one row of type \code{"column"} (\code{value} is \code{NA}, \code{images} the
+number of images with a value in it), then one row of type \code{"value"} per
+value, with the number of images that have it.
 }
 \description{
-Lists every metadata column as a factor: its values (levels) and the
-number of images with each. Use it to choose the strata to compare. A
-stratum is any group of images that share a tag in a metadata column, such
-as a substratum, site or observer.
+Lists every metadata column as a factor: the column itself, then its
+values (levels), with the number of images for each. Use it to choose the
+strata to compare. A stratum is any group of images that share a tag in a
+metadata column, such as a substratum, site or observer. A whole column
+compares all of its values, such as every substratum.
 }
 \details{
 The image id and seabed area columns are left out. Missing values are
 listed as \code{NA}. When printed, the first \code{n} values of each column are
-shown.
+shown; use \code{print(x, n = Inf)} or \code{\link[=View]{View()}} to see them all.
 }
 \examples{
 counts <- data.frame(
