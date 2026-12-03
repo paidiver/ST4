@@ -20,7 +20,7 @@ survey is designed around (n in Equation 1 of Durden et al. 2016, see
 \code{\link[=sample_size]{sample_size()}}). There are two kinds:
 \itemize{
 \item \strong{Single-image SU}: one image, a row of the data from \code{\link[=st4_data]{st4_data()}}
-and \code{\link[=select_stratum]{select_stratum()}}.
+and \code{\link[=get_stratum]{get_stratum()}}.
 \item \strong{Composite SU}: several images chosen at random from one stratum and
 pooled until they reach a target size (seabed area, individuals or
 number of images). \code{\link[=build_sample_units]{build_sample_units()}} gives these.
@@ -29,8 +29,9 @@ number of images). \code{\link[=build_sample_units]{build_sample_units()}} gives
 column can hold the strata: substratum or habitat, but also depth band,
 site, observer, weather or tide. Strata must already be groups in the
 input (depth bands, not depths). SUs are built and compared within one
-stratum, chosen with \code{\link[=select_stratum]{select_stratum()}}. The number of strata compared
-sets the degrees of freedom in Equation 1.
+stratum: define the strata with \code{\link[=define_strata]{define_strata()}} and take one out with
+\code{\link[=get_stratum]{get_stratum()}}. The number of strata defined sets the degrees of
+freedom in Equation 1.
 }
 
 In one analysis each image is either its own SU or part of one composite

@@ -11,7 +11,7 @@ curve_data <- function() {
     Area_seabed_m2 = c(5, 6, 5, 7, 5, 6),
     Substratum = "sand"
   )
-  select_stratum(st4_data(counts, metadata), "sand", by = "Substratum")
+  get_stratum(define_strata(st4_data(counts, metadata), "Substratum"), "sand")
 }
 
 # Three images that are all the same, so every random order gives the same
@@ -20,7 +20,7 @@ same_images <- function() {
   counts <- data.frame(image = c("t1", "t2", "t3"), a = 2, b = 1)
   metadata <- data.frame(FileName = c("t1", "t2", "t3"), Area_seabed_m2 = 5,
                          Substratum = "sand")
-  select_stratum(st4_data(counts, metadata), "sand", by = "Substratum")
+  get_stratum(define_strata(st4_data(counts, metadata), "Substratum"), "sand")
 }
 
 test_that("gives the right answer when every order is the same", {

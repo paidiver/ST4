@@ -15,11 +15,13 @@ settings are not confirmed yet (#42).
   citation is carried through every result.
 * The data is a data frame (`st4_data`) that works with `View()`, `[` and
   dplyr. `su_members()` lists the images in each composite SU.
-* `select_stratum()` keeps the images in one stratum. A stratum is any group
-  of images sharing a tag in a metadata column (substratum, habitat, depth
-  band, site, observer). `by` names the column and is required. It warns if
-  the column looks like measurements rather than groups; whole-number codes
-  shared by many images, such as site IDs, are accepted.
+* `strata_options()` lists each metadata column and its values, with the
+  images for each. A stratum is any group of images sharing tags in the
+  metadata (substratum, habitat, depth band, site, observer).
+* `define_strata()` sets the strata to compare: whole columns (one stratum
+  per value, or per combination of several columns) or hand-picked strata
+  (`list(Substratum = "sand", Observer = "Observer 1")`; AND across columns,
+  OR within one). `get_stratum()` takes out the images of one stratum.
 * `summary()` of the data: empty images, individuals and area per image, rare
   and common taxa.
 * `assign_observers()` shares images out between observers for annotation,
@@ -38,8 +40,8 @@ settings are not confirmed yet (#42).
 
 * `sample_size()` and `sample_size_table()`: Equation 1 of Durden et al.
   (2016), for set CVs and deltas. With Durden's settings it matches Table 1.
-* `sample_size_data()`: the same with CVs from the data, and the number of
-  strata from the data.
+* `sample_size_data()`: the same with CVs from the data. The number of
+  strata compared is the number defined with `define_strata()`.
 
 ## Sample unit size
 
@@ -69,5 +71,5 @@ settings are not confirmed yet (#42).
 * Default settings are still to be confirmed (#42).
 * No automatic rule yet for where the SU size curves level off (#24, #107).
   The SU size is read off the curves.
-* One stratum at a time; comparing several strata side by side is planned
-  (#130).
+* Curves and SUs are made one stratum at a time; plotting several strata
+  side by side is planned (#140).

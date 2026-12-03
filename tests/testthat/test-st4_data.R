@@ -122,7 +122,7 @@ test_that("the data citation cannot be removed or left empty", {
 
 test_that("the data citation is carried through later steps", {
   x <- st4_data(counts_df(), metadata_df(), data_citation = "Survey X")
-  y <- select_stratum(x, "sand", by = "Substratum")
+  y <- get_stratum(define_strata(x, "Substratum"), "sand")
   expect_equal(st4_settings(y)$data_citation, "Survey X")
   expect_output(print(metric_cv(y)), "Data citation: Survey X")
   expect_output(print(sample_size_data(y, delta = 50)),
@@ -237,8 +237,8 @@ test_that("iFDO files give the same counts as the synthetic CSVs", {
                st4_comm(csv))
   # Strata columns kept as in the file; the site code is a number
   expect_setequal(unique(x$StratumType3), c(1, 4, 7))
-  expect_setequal(select_stratum(x, "sand", by = "StratumType1")$`image-filename`,
-               select_stratum(csv, "sand", by = "Substratum")$FileName)
+  expect_setequal(get_stratum(define_strata(x, "StratumType1"), "sand")$`image-filename`,
+               get_stratum(define_strata(csv, "Substratum"), "sand")$FileName)
 })
 
 test_that("creator picks one observer's own labels", {

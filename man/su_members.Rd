@@ -17,10 +17,11 @@ image id.
 Images in each composite sample unit
 }
 \examples{
-sand <- select_stratum(st4_data(
+x <- st4_data(
   system.file("extdata", "synthetic_counts.csv", package = "ST4"),
   system.file("extdata", "synthetic_metadata.csv", package = "ST4")
-), "sand", by = "Substratum")
+)
+sand <- get_stratum(define_strata(x, "Substratum"), "sand")
 sus <- build_sample_units(sand, seed = 1)
 head(su_members(sus))
 }

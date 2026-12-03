@@ -2,7 +2,7 @@
 #'
 #' Gets every setting behind a result in one place, like [stats::getCall()]
 #' does for a model. Works on the data from [st4_data()],
-#' [select_stratum()] and [build_sample_units()], and on the results of
+#' [get_stratum()] and [build_sample_units()], and on the results of
 #' [su_metrics()], [metric_cv()], [sample_size_table()], [sample_size_data()]
 #' and [su_curve()].
 #'
@@ -21,7 +21,8 @@
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' sand <- get_stratum(strata, "sand")
 #' sus <- build_sample_units(sand, type = "area", size = 150, seed = 1)
 #' run_settings(sus)
 #'
@@ -110,8 +111,8 @@ data_settings <- function(x) {
   out <- list(
     data_citation = s$data_citation,
     units = paste(nrow(st4_comm(x)), s$unit),
-    stratum_column = s$by,
-    stratum = s$stratum,
+    strata = if (length(s$strata) > 0) show_some(names(s$strata), n = 6),
+    stratum = if (!is.null(s$stratum)) describe_stratum(x),
     n_strata = s$n_strata
   )
   if (is_composite(x)) {
@@ -131,7 +132,7 @@ sample_size_settings <- function(s, from_data) {
     alpha = s$alpha,
     power = s$power,
     strata_compared = s$n_strata,
-    strata_compared_from = if (from_data) "the data" else
+    strata_compared_from = if (from_data) "define_strata()" else
       "sample_size_control()",
     min_n = s$min_n,
     max_n = s$max_n
@@ -146,9 +147,9 @@ new_settings <- function(x) {
 settings_labels <- c(
   data_citation = "Data citation",
   units = "Units",
-  stratum_column = "Strata column",
+  strata = "Strata defined",
   stratum = "Stratum",
-  n_strata = "Strata in the data",
+  n_strata = "Number of strata",
   su_type = "SUs built by",
   su_size = "SU size (at least)",
   images_used = "Images used",

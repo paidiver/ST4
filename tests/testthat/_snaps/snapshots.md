@@ -140,7 +140,7 @@
       Sample units required per stratum, from survey data
       Data: 160 images, stratum Substratum = sand
       Data citation: No Data Citation
-      7 strata compared (from the data), alpha 0.05, power 0.95
+      7 strata compared (strata defined), alpha 0.05, power 0.95
       
          metric n_units   mean     sd    cv n_delta_40
        richness     160 1.1560 1.0850  93.8        144
@@ -235,7 +235,7 @@
       Sample units required per stratum, from survey data
       Data: 7 composite SUs, stratum Substratum = sand
       Data citation: No Data Citation
-      7 strata compared (from the data), alpha 0.05, power 0.95
+      7 strata compared (strata defined), alpha 0.05, power 0.95
       
          metric n_units    mean      sd   cv n_delta_40
        richness       7 11.4300 2.07000 18.1          6

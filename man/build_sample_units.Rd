@@ -7,7 +7,7 @@
 build_sample_units(x, control = sample_unit_control(), seed = NULL, ...)
 }
 \arguments{
-\item{x}{Single images, from \code{\link[=select_stratum]{select_stratum()}}. Composite SUs
+\item{x}{Single images, from \code{\link[=get_stratum]{get_stratum()}}. Composite SUs
 cannot be used.}
 
 \item{control}{Settings from \code{\link[=sample_unit_control]{sample_unit_control()}}, or a list of them.}
@@ -30,7 +30,8 @@ number of images dropped are kept in its settings (see \code{\link[=run_settings
 Puts the images in a random order and groups them into composite sample
 units (SUs) of a set size. This is a posteriori stratified random sampling,
 as in Benoist et al. (2019): SUs are built within one stratum, so use
-\code{\link[=select_stratum]{select_stratum()}} first.
+\code{\link[=define_strata]{define_strata()}} and
+\code{\link[=get_stratum]{get_stratum()}} first.
 }
 \details{
 Images are added to an SU in their random order until it reaches the target
@@ -48,7 +49,8 @@ images. Counts and seabed area are summed over the images in each SU.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+sand <- get_stratum(strata, "sand")
 
 # SUs of about 150 m² each
 sus <- build_sample_units(sand, seed = 1)

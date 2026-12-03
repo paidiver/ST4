@@ -68,7 +68,8 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #' Puts the images in a random order and groups them into composite sample
 #' units (SUs) of a set size. This is a posteriori stratified random sampling,
 #' as in Benoist et al. (2019): SUs are built within one stratum, so use
-#' [select_stratum()] first.
+#' [define_strata()] and
+#' [get_stratum()] first.
 #'
 #' Images are added to an SU in their random order until it reaches the target
 #' size (see [sample_unit_control()]). The next image then starts a new SU. An
@@ -81,7 +82,7 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #' [metric_cv()] and [sample_size_data()] work on SUs the same way as on
 #' images. Counts and seabed area are summed over the images in each SU.
 #'
-#' @param x Single images, from [select_stratum()]. Composite SUs
+#' @param x Single images, from [get_stratum()]. Composite SUs
 #'   cannot be used.
 #' @param control Settings from [sample_unit_control()], or a list of them.
 #' @param seed Seed for the random order. The same seed gives the same SUs.
@@ -105,7 +106,8 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' sand <- get_stratum(strata, "sand")
 #'
 #' # SUs of about 150 m² each
 #' sus <- build_sample_units(sand, seed = 1)
@@ -126,7 +128,7 @@ build_sample_units <- function(x, control = sample_unit_control(),
   comm_x <- st4_comm(x)
   if (is.null(s$stratum)) {
     warning("No stratum selected, so SUs may mix strata. Use ",
-            "select_stratum() first.", call. = FALSE)
+            "define_strata() and get_stratum() first.", call. = FALSE)
   }
 
   order <- if (is.null(seed)) {
@@ -170,7 +172,7 @@ build_sample_units <- function(x, control = sample_unit_control(),
   names(members)[2] <- s$id
   new_st4_data(meta, comm, list(
     id = "SU", area = s$area, unit = "composite SUs",
-    data_citation = s$data_citation, by = s$by, stratum = s$stratum,
+    data_citation = s$data_citation, strata = s$strata, stratum = s$stratum,
     n_strata = s$n_strata, sample_units = control,
     n_dropped = nrow(x) - length(used), seed = seed, members = members
   ))

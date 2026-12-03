@@ -45,7 +45,7 @@
 #' then infinitely high). Both need whole-number counts.
 #'
 #' @param x ST4 data: single images from [st4_data()] or
-#'   [select_stratum()], or composite SUs from [build_sample_units()].
+#'   [get_stratum()], or composite SUs from [build_sample_units()].
 #' @param metrics Names of the metrics to calculate (see the table above),
 #'   and/or named functions. Defaults to richness.
 #' @param ... Passed on to [vegan::diversity()], for example `base = 2` for
@@ -149,7 +149,8 @@ su_metrics <- function(x, metrics = "richness", ...) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' sand <- get_stratum(strata, "sand")
 #' m <- su_metrics(sand, c("richness", "density"))
 #' summary(m)
 #'
@@ -387,7 +388,8 @@ as_metric_list <- function(metrics) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' x <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' x <- get_stratum(strata, "hard")
 #' metric_cv(x, c("richness", "density", "shannon"))
 #' @export
 metric_cv <- function(x, metrics = "richness", ...) {

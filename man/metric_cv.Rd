@@ -8,7 +8,7 @@ metric_cv(x, metrics = "richness", ...)
 }
 \arguments{
 \item{x}{ST4 data: single images from \code{\link[=st4_data]{st4_data()}} or
-\code{\link[=select_stratum]{select_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
+\code{\link[=get_stratum]{get_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
 
 \item{metrics}{Names of the metrics to calculate (see the table above),
 and/or named functions. Defaults to richness.}
@@ -43,6 +43,7 @@ single images than for composite sample units made of many images.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-x <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
+strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+x <- get_stratum(strata, "hard")
 metric_cv(x, c("richness", "density", "shannon"))
 }

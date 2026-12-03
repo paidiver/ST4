@@ -26,7 +26,8 @@ bottom of the plot says so.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+sand <- get_stratum(strata, "sand")
 sus <- build_sample_units(sand, seed = 1)
 plot(sample_size_data(sus, delta = c(20, 40), metrics = c("richness",
                                                           "density")))

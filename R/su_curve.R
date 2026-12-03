@@ -86,7 +86,7 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #' random order needs only one call to vegan for each metric, however many
 #' images there are.
 #'
-#' @param x Single images, from [select_stratum()]. Composite SUs
+#' @param x Single images, from [get_stratum()]. Composite SUs
 #'   cannot be used.
 #' @param metrics Metrics to work out, as in [su_metrics()]. Defaults to
 #'   richness.
@@ -113,7 +113,8 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' sand <- get_stratum(strata, "sand")
 #'
 #' curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 #' curves
@@ -141,7 +142,7 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
 
   if (is.null(st4_settings(x)$stratum)) {
     warning("No stratum selected, so the curves may mix strata. Use ",
-            "select_stratum() first.", call. = FALSE)
+            "define_strata() and get_stratum() first.", call. = FALSE)
   }
   if (!control$replace) {
     warning("Images are drawn without replacement, so every order ends with ",
@@ -277,7 +278,8 @@ print.su_curve <- function(x, ...) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' sand <- get_stratum(strata, "sand")
 #' curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 #'
 #' plot(curves)
