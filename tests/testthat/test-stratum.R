@@ -155,3 +155,46 @@ test_that("factor and observer columns give no warning", {
   # Observers are often numbered, so their column is not checked
   expect_no_warning(select_stratum(x, 1, by = "Observer"))
 })
+
+test_that("strata_options lists every column as factor levels", {
+  x <- numbers_data()
+  out <- strata_options(x)
+  expect_s3_class(out, "strata_options")
+  expect_named(out, c("column", "value", "images"))
+  # The id and area columns are left out
+  expect_equal(unique(out$column),
+               c("Site", "Site_text", "Band", "Depth", "Depth_dec"))
+  # Site: levels 1, 4, 7 with 10 images each
+  site <- out[out$column == "Site", ]
+  expect_equal(site$value, c("1", "4", "7"))
+  expect_equal(site$images, c(10L, 10L, 10L))
+  # Depth: 30 different values, 1 image each
+  expect_equal(sum(out$column == "Depth"), 30)
+})
+
+test_that("strata_options keeps factor level order and lists NAs", {
+  data("dune", package = "vegan", envir = environment())
+  data("dune.env", package = "vegan", envir = environment())
+  x <- suppressMessages(st4_data(single_table = cbind(dune, dune.env),
+                                           taxa = names(dune)))
+  out <- strata_options(x)
+  # Moisture is a factor with levels 1, 2, 4, 5
+  expect_equal(out$value[out$column == "Moisture"], c("1", "2", "4", "5"))
+  expect_equal(sum(out$images[out$column == "Use"]), 20)
+
+  y <- numbers_data()
+  y$Site[1:2] <- NA
+  site <- strata_options(y)
+  site <- site[site$column == "Site", ]
+  # t1 and t2 (sites 1 and 4) now missing: 9, 9, 10 and 2 NA
+  expect_equal(site$images, c(9L, 9L, 10L, 2L))
+  expect_true(is.na(site$value[4]))
+})
+
+test_that("strata_options prints the first n values per column", {
+  printed <- capture.output(print(strata_options(numbers_data()), n = 5))
+  expect_true("Site (3 values)" %in% printed)
+  # Depth: 30 values, 5 shown, 25 more
+  expect_true("Depth (30 values)" %in% printed)
+  expect_true("  ... 25 more" %in% printed)
+})

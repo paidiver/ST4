@@ -104,3 +104,76 @@ check_categorical <- function(values, column, min_per_code = 5) {
   }
   invisible()
 }
+
+#' List the strata in the data
+#'
+#' Lists every metadata column as a factor: its values (levels) and the
+#' number of images with each. Use it to choose the strata to compare. A
+#' stratum is any group of images that share a tag in a metadata column, such
+#' as a substratum, site or observer.
+#'
+#' The image id and seabed area columns are left out. Missing values are
+#' listed as `NA`. When printed, the first `n` values of each column are
+#' shown.
+#'
+#' @param x ST4 data from [st4_data()].
+#'
+#' @return A data frame with one row per value: `column`, `value` and
+#'   `images` (the number of images with that value).
+#'
+#' @examples
+#' counts <- data.frame(
+#'   FileName = c("t1", "t2", "t3", "t4"),
+#'   asterias = c(2, 0, 1, 0),
+#'   cerianthid = c(0, 3, 1, 1)
+#' )
+#' metadata <- data.frame(
+#'   FileName = c("t1", "t2", "t3", "t4"),
+#'   Area_seabed_m2 = c(7.4, 6.9, 7.1, 7.0),
+#'   Substratum = c("hard", "sand", "sand", "mud"),
+#'   Observer = c("A", "A", "B", "B")
+#' )
+#' x <- st4_data(counts, metadata)
+#' strata_options(x)
+#' @export
+strata_options <- function(x) {
+  check_st4_data(x)
+  s <- st4_settings(x)
+  meta <- st4_meta(x)
+  columns <- setdiff(names(meta), c(s$id, s$area))
+  rows <- lapply(columns, function(column) {
+    counts <- table(factor(meta[[column]]), useNA = "ifany")
+    data.frame(column = column, value = names(counts),
+               images = as.integer(counts))
+  })
+  out <- do.call(rbind, c(list(data.frame(column = character(),
+                                           value = character(),
+                                           images = integer())), rows))
+  rownames(out) <- NULL
+  class(out) <- c("strata_options", "data.frame")
+  out
+}
+
+#' @param n Number of values to show per column.
+#' @param ... Not used.
+#' @rdname strata_options
+#' @export
+print.strata_options <- function(x, n = 10, ...) {
+  df <- as.data.frame(unclass(x))
+  if (nrow(df) == 0) {
+    cat("No metadata columns besides the image id and area.\n")
+    return(invisible(x))
+  }
+  for (column in unique(df$column)) {
+    rows <- df[df$column == column, ]
+    cat(column, " (", nrow(rows), if (nrow(rows) == 1) " value" else " values",
+        ")\n", sep = "")
+    shown <- utils::head(rows, n)
+    value <- ifelse(is.na(shown$value), "NA", shown$value)
+    cat(sprintf("  %-*s  %d\n", max(nchar(value)), value, shown$images),
+        sep = "")
+    if (nrow(rows) > n) cat("  ... ", nrow(rows) - n, " more\n", sep = "")
+    cat("\n")
+  }
+  invisible(x)
+}
