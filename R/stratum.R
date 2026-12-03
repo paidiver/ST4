@@ -1,35 +1,136 @@
-#' Select the images in one stratum
+#' Define the strata to compare
 #'
-#' Keeps only the images in one stratum. A stratum is any group of images
-#' that share a tag in a metadata column: a substratum or habitat, but also a
-#' depth band, site, observer, weather or tide state. Sample units are built
-#' and compared within a single stratum, so this is usually the step after
-#' [st4_data()].
+#' Sets out the strata to compare. A stratum is any group of images that
+#' share tags in the metadata: a substratum or habitat, but also a site,
+#' depth band, observer, weather or tide state. Use [strata_options()] to see
+#' the columns and values to choose from, and [get_stratum()] to take out the
+#' images of one stratum.
 #'
-#' The number of different strata in the column is kept and used as the
-#' number of strata compared by [sample_size_data()].
+#' Strata are given in `...`, in two forms that can be mixed:
 #'
-#' All taxa are kept, including any with no individuals in the chosen stratum.
-#' Taxa with zero counts do not change richness or the diversity indices.
+#' * **Whole columns**: a column name, such as `"Substratum"`, makes one
+#'   stratum per value. Several names, such as `c("Substratum", "Observer")`,
+#'   make one stratum per combination of their values. Combinations with no
+#'   images are left out, with a message.
+#' * **Hand-picked strata**: a list of `column = values`, such as
+#'   `rock_o1 = list(Substratum = "rock", Observer = "Observer 1")`. An image
+#'   is in the stratum when it matches every column (AND). Several values in
+#'   one column are pooled (OR), as an image has one value per column:
+#'   `list(Substratum = c("rock", "sand"))` is rock or sand images.
 #'
-#' Strata should already be groups in the input, such as depth bands rather
-#' than depths. A warning is given if the strata column holds numbers, or
-#' text that all reads as numbers, that look like measurements: decimals, or
-#' whole numbers that are mostly different from image to image. Whole numbers
-#' shared by many images (5 or more per value on average), such as site codes
-#' 1, 4 and 7 or depth bands 100, 200 and 300, are taken as group codes and
-#' give no warning. To silence the warning for other codes, make the column a
-#' factor first with [factor()]. Observer columns are not checked.
+#' Strata from whole columns are named by their values, such as `"rock"` or
+#' `"rock / Observer 1"`. Hand-picked strata without a name are named after
+#' their definition, such as `"Substratum = rock & Observer = Observer 1"`.
+#' Names must differ: name hand-picked strata to avoid a clash.
 #'
-#' @param x ST4 data from [st4_data()].
-#' @param stratum The stratum to keep, for example `"sand"`.
-#' @param by Name of the metadata column that holds the strata, such as
-#'   `"Substratum"`. Any column can be used. There is no default, as the
-#'   column names differ from one dataset to the next.
+#' The columns used are taken as factors. Images with no value (`NA`) in a
+#' column used stop with an error: fix or drop them first. All images are
+#' kept; strata only record which images belong to them, so an image can be
+#' in several strata. A warning is given when strata share images, as
+#' Equation 1 (see [sample_size()]) assumes the strata compared are separate
+#' groups.
 #'
-#' @return ST4 data holding only the images in `stratum`. The chosen column,
-#'   the stratum and the number of strata in that column are kept in its
-#'   settings (see [run_settings()]).
+#' The number of strata defined is the number of strata compared in
+#' [sample_size_data()].
+#'
+#' @param x ST4 data of single images, from [st4_data()].
+#' @param ... Strata: column names (whole columns) or named lists of
+#'   `column = values` (hand-picked strata). See Details.
+#'
+#' @return `x` with the strata kept in its settings (see [run_settings()]).
+#'
+#' @examples
+#' counts <- data.frame(
+#'   FileName = paste0("t", 1:6),
+#'   asterias = c(2, 0, 1, 0, 3, 1),
+#'   cerianthid = c(0, 3, 1, 1, 0, 2)
+#' )
+#' metadata <- data.frame(
+#'   FileName = paste0("t", 1:6),
+#'   Area_seabed_m2 = c(7.4, 6.9, 7.1, 7.0, 7.2, 6.8),
+#'   Substratum = c("rock", "sand", "sand", "mud", "rock", "sand"),
+#'   Observer = c("A", "A", "A", "B", "B", "B")
+#' )
+#' x <- st4_data(counts, metadata)
+#' strata_options(x)
+#'
+#' # Every substratum
+#' define_strata(x, "Substratum")
+#'
+#' # Every substratum and observer combination
+#' define_strata(x, c("Substratum", "Observer"))
+#'
+#' # Hand-picked: rock, rock or sand pooled, and sand by observer A
+#' x <- define_strata(x,
+#'   rock      = list(Substratum = "rock"),
+#'   rock_sand = list(Substratum = c("rock", "sand")),
+#'   sand_a    = list(Substratum = "sand", Observer = "A"))
+#' x
+#' get_stratum(x, "sand_a")
+#' @export
+define_strata <- function(x, ...) {
+  check_su_images(x)
+  s <- st4_settings(x)
+  meta <- st4_meta(x)
+  usable <- setdiff(names(meta), c(s$id, s$area))
+  args <- list(...)
+  if (length(args) == 0) {
+    stop("Give at least one stratum: a column name such as \"",
+         usable[1], "\", or a list such as list(", usable[1], " = \"",
+         meta[[usable[1]]][1], "\"). See strata_options(x).", call. = FALSE)
+  }
+  arg_names <- names(args) %||% rep("", length(args))
+
+  strata <- list()
+  for (i in seq_along(args)) {
+    arg <- args[[i]]
+    if (is.character(arg) && !is.list(arg)) {
+      if (arg_names[i] != "") {
+        stop("Whole columns are given without a name, e.g. \"Substratum\". ",
+             "For a hand-picked stratum use a list: ", arg_names[i],
+             " = list(column = values).", call. = FALSE)
+      }
+      check_strata_columns(arg, meta, usable)
+      strata <- c(strata, cross_columns(arg, meta))
+    } else if (is.list(arg)) {
+      def <- check_stratum_def(arg, meta, usable)
+      name <- if (arg_names[i] == "") stratum_label(def) else arg_names[i]
+      if (!any(stratum_mask(meta, def))) {
+        stop("No images in stratum `", name, "` (", stratum_label(def), ").",
+             call. = FALSE)
+      }
+      strata <- c(strata, stats::setNames(list(def), name))
+    } else {
+      stop("Each stratum must be a column name or a list of ",
+           "column = values. See ?define_strata.", call. = FALSE)
+    }
+  }
+
+  repeated <- unique(names(strata)[duplicated(names(strata))])
+  if (length(repeated) > 0) {
+    stop("Strata named more than once: ", paste(repeated, collapse = ", "),
+         ". Give each a different name.", call. = FALSE)
+  }
+  warn_shared_images(strata, meta)
+  set_st4_settings(x, strata = strata, stratum = NULL,
+                   n_strata = length(strata))
+}
+
+#' Take out the images of one stratum
+#'
+#' Keeps only the images in one of the strata set by [define_strata()].
+#' Sample units are built and compared within one stratum, so this comes
+#' before [su_curve()], [build_sample_units()] and [metric_cv()].
+#'
+#' All taxa are kept, including any with no individuals in the stratum. Taxa
+#' with zero counts do not change richness or the diversity indices.
+#'
+#' @param x ST4 data with strata, from [define_strata()].
+#' @param stratum Name or number of the stratum. Can be left out when only
+#'   one stratum is defined.
+#'
+#' @return ST4 data holding only the images in `stratum`. The strata and the
+#'   chosen stratum are kept in its settings (see [run_settings()]).
 #'
 #' @examples
 #' counts <- data.frame(
@@ -42,67 +143,159 @@
 #'   Area_seabed_m2 = c(7.4, 6.9, 7.1),
 #'   Substratum = c("hard", "sand", "sand")
 #' )
-#' x <- st4_data(counts, metadata)
-#' select_stratum(x, "sand", by = "Substratum")
+#' x <- define_strata(st4_data(counts, metadata), "Substratum")
+#' get_stratum(x, "sand")
+#' get_stratum(x, 2)
 #' @export
-select_stratum <- function(x, stratum, by) {
-  check_st4_data(x)
-  s <- st4_settings(x)
-  columns <- setdiff(names(st4_meta(x)), c(s$id, s$area))
-  if (missing(by)) {
-    stop("`by` is needed: the metadata column that holds the strata. ",
-         "Columns in the metadata: ", paste(columns, collapse = ", "), ".",
-         call. = FALSE)
+get_stratum <- function(x, stratum) {
+  check_su_images(x)
+  strata <- st4_settings(x)$strata
+  if (length(strata) == 0) {
+    stop("No strata defined. Use define_strata() first.", call. = FALSE)
   }
-  if (!is.character(by) || length(by) != 1 || !by %in% columns) {
-    stop("Column `", paste(by, collapse = ", "), "` not found in the ",
-         "metadata. Columns in the metadata: ",
-         paste(columns, collapse = ", "), ".", call. = FALSE)
+  if (missing(stratum)) {
+    if (length(strata) > 1) {
+      stop("`stratum` is needed, as ", length(strata), " strata are ",
+           "defined: ", show_some(names(strata), n = 10), call. = FALSE)
+    }
+    stratum <- 1
   }
   if (length(stratum) != 1 || is.na(stratum)) {
-    stop("`stratum` must be a single value. One stratum at a time.",
-         call. = FALSE)
+    stop("`stratum` must be a single name or number.", call. = FALSE)
   }
-
-  values <- x[[by]]
-  check_categorical(values, by)
-  keep <- !is.na(values) & values == stratum
-  if (!any(keep)) {
-    stop("No images with ", by, " = \"", stratum, "\". Strata in the data: ",
-         show_some(sort(unique(values)), n = 20), call. = FALSE)
+  if (is.numeric(stratum)) {
+    if (stratum < 1 || stratum > length(strata) || stratum != round(stratum)) {
+      stop("`stratum` must be between 1 and ", length(strata), ".",
+           call. = FALSE)
+    }
+    stratum <- names(strata)[stratum]
   }
-
+  if (!stratum %in% names(strata)) {
+    stop("No stratum named `", stratum, "`. Strata defined: ",
+         show_some(names(strata), n = 10), call. = FALSE)
+  }
+  keep <- stratum_mask(st4_meta(x), strata[[stratum]])
   out <- x[keep, ]
   rownames(out) <- NULL
-  # Number of strata in the data, for sample_size_data()
-  set_st4_settings(out, by = by, stratum = stratum,
-                   n_strata = length(unique(values[!is.na(values)])))
+  set_st4_settings(out, stratum = stratum)
 }
 
-# Warns if a strata column looks like measurements rather than groups: it
-# holds numbers, or text that all reads as numbers, that are decimals or
-# mostly unique. Whole numbers shared by many images are taken as group codes
-# (site IDs, depth bands). Observer columns are left alone, as observers are
-# often numbered.
-check_categorical <- function(values, column, min_per_code = 5) {
-  if (grepl("observer", column, ignore.case = TRUE)) return(invisible())
-  if (is.factor(values) || is.logical(values)) return(invisible())
-  v <- values[!is.na(values)]
-  numeric_text <- is.character(v) && length(v) > 0 &&
-    !anyNA(suppressWarnings(as.numeric(v)))
-  if (!is.numeric(values) && !numeric_text) return(invisible())
-  n <- as.numeric(v)
-  # Codes: whole numbers, each shared by min_per_code images on average
-  codes <- all(n == round(n)) && length(n) / length(unique(n)) >= min_per_code
-  if (!codes) {
-    warning("Strata column `", column, "` holds numbers (",
-            length(unique(v)), " distinct values). Strata should be groups, ",
-            "such as depth bands, not measurements. If the numbers are codes, ",
-            "ignore this or make the column a factor first, e.g. ",
-            "metadata$", column, " <- factor(metadata$", column, ").",
-            call. = FALSE)
+# ---- Helpers -----------------------------------------------------------------
+
+check_strata_columns <- function(columns, meta, usable) {
+  missing_cols <- setdiff(columns, usable)
+  if (length(missing_cols) > 0) {
+    stop("Column ", paste0("`", missing_cols, "`", collapse = ", "),
+         " can't hold strata. Columns that can: ",
+         paste(usable, collapse = ", "), ".", call. = FALSE)
   }
-  invisible()
+  if (anyDuplicated(columns)) {
+    stop("Column `", columns[duplicated(columns)][1], "` given twice.",
+         call. = FALSE)
+  }
+  for (column in columns) {
+    n_na <- sum(is.na(meta[[column]]))
+    if (n_na > 0) {
+      stop(n_na, " images have no value in `", column, "`. Fix or drop ",
+           "them before defining strata.", call. = FALSE)
+    }
+  }
+}
+
+# Checks a hand-picked stratum and returns it as a list of character values
+check_stratum_def <- function(def, meta, usable) {
+  if (length(def) == 0 || is.null(names(def)) || any(names(def) == "")) {
+    stop("A hand-picked stratum is a list of column = values, e.g. ",
+         "list(Substratum = \"rock\").", call. = FALSE)
+  }
+  check_strata_columns(names(def), meta, usable)
+  lapply(stats::setNames(names(def), names(def)), function(column) {
+    wanted <- def[[column]]
+    if (!is.atomic(wanted) || length(wanted) == 0 || anyNA(wanted)) {
+      stop("Values for `", column, "` must be one or more values, not NA.",
+           call. = FALSE)
+    }
+    wanted <- unique(as.character(wanted))
+    levels <- levels(factor(meta[[column]]))
+    unknown <- setdiff(wanted, levels)
+    if (length(unknown) > 0) {
+      stop("Not in `", column, "`: ", paste(unknown, collapse = ", "),
+           ". Values in `", column, "`: ", show_some(levels, n = 20),
+           call. = FALSE)
+    }
+    wanted
+  })
+}
+
+# One stratum per combination of the values in `columns`, leaving out
+# combinations with no images
+cross_columns <- function(columns, meta) {
+  levels <- lapply(stats::setNames(columns, columns),
+                   function(column) levels(factor(meta[[column]])))
+  combos <- expand.grid(levels, stringsAsFactors = FALSE)
+  defs <- lapply(seq_len(nrow(combos)), function(i) as.list(combos[i, , drop = FALSE]))
+  defs <- lapply(defs, function(def) lapply(def, as.character))
+  found <- vapply(defs, function(def) any(stratum_mask(meta, def)), logical(1))
+  if (!all(found)) {
+    message(sum(!found), " of ", length(defs), " combinations of ",
+            paste(columns, collapse = ", "), " have no images and are left ",
+            "out.")
+  }
+  defs <- defs[found]
+  stats::setNames(defs, vapply(defs, function(def) {
+    paste(unlist(def), collapse = " / ")
+  }, character(1)))
+}
+
+# TRUE for images in the stratum: every column matches one of its values
+stratum_mask <- function(meta, def) {
+  Reduce(`&`, lapply(names(def), function(column) {
+    as.character(meta[[column]]) %in% def[[column]]
+  }))
+}
+
+# "Substratum = rock + sand & Observer = Observer 1"
+stratum_label <- function(def) {
+  paste(names(def), "=", vapply(def, paste, character(1), collapse = " + "),
+        collapse = " & ")
+}
+
+warn_shared_images <- function(strata, meta) {
+  if (length(strata) < 2) return(invisible())
+  masks <- vapply(strata, function(def) stratum_mask(meta, def),
+                  logical(nrow(meta)))
+  masks <- matrix(masks, nrow = nrow(meta))
+  shared <- crossprod(masks)
+  pairs <- which(upper.tri(shared) & shared > 0, arr.ind = TRUE)
+  if (nrow(pairs) == 0) return(invisible())
+  desc <- sprintf("%s and %s (%d)", names(strata)[pairs[, 1]],
+                  names(strata)[pairs[, 2]], shared[pairs])
+  warning("Strata share images: ", show_some(desc, n = 5), ". Equation 1 ",
+          "assumes the strata compared are separate groups.", call. = FALSE)
+}
+
+# One row per stratum: its name, images, and the values used from each
+# column ("(any)" where a column isn't used). Columns of this table can be
+# used to arrange plots by stratum.
+strata_table <- function(x) {
+  s <- st4_settings(x)
+  strata <- s$strata
+  if (length(strata) == 0) return(NULL)
+  meta <- st4_meta(x)
+  columns <- unique(unlist(lapply(strata, names)))
+  out <- data.frame(
+    stratum = names(strata),
+    images = vapply(strata, function(def) sum(stratum_mask(meta, def)),
+                    integer(1)),
+    row.names = NULL
+  )
+  for (column in columns) {
+    out[[column]] <- vapply(strata, function(def) {
+      if (is.null(def[[column]])) "(any)" else
+        paste(def[[column]], collapse = " + ")
+    }, character(1))
+  }
+  out
 }
 
 #' List the strata in the data

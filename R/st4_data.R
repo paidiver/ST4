@@ -305,10 +305,11 @@ as.data.frame.st4_data <- function(x, ...) {
 #'   image id.
 #'
 #' @examples
-#' sand <- select_stratum(st4_data(
+#' x <- st4_data(
 #'   system.file("extdata", "synthetic_counts.csv", package = "ST4"),
 #'   system.file("extdata", "synthetic_metadata.csv", package = "ST4")
-#' ), "sand", by = "Substratum")
+#' )
+#' sand <- get_stratum(define_strata(x, "Substratum"), "sand")
 #' sus <- build_sample_units(sand, seed = 1)
 #' head(su_members(sus))
 #' @export
@@ -340,7 +341,7 @@ check_st4_data <- function(x) {
 check_su_images <- function(x) {
   check_st4_data(x)
   if (is_composite(x)) {
-    stop("`x` must hold single images, from st4_data() or select_stratum(). ",
+    stop("`x` must hold single images, from st4_data() or get_stratum(). ",
          "It holds composite SUs.", call. = FALSE)
   }
 }
@@ -356,6 +357,11 @@ print.st4_data <- function(x, ...) {
                               " m\u00b2 of seabed"), "\n", sep = "")
   cat("Data citation: ", s$data_citation, "\n", sep = "")
   cat("Stratum: ", describe_stratum(x), "\n", sep = "")
+  if (length(s$strata) > 0 && is.null(s$stratum)) {
+    cat("Strata defined: ", length(s$strata), " (",
+        show_some(names(s$strata), n = 6), "). Take one out with ",
+        "get_stratum().\n", sep = "")
+  }
   if (is_composite(x)) {
     control <- s$sample_units
     cat("SUs built by: ", control$type, ", at least ", format(control$size),
@@ -380,8 +386,12 @@ print.st4_data <- function(x, ...) {
 # One-line descriptions of the data, for labelling printouts and plots
 describe_stratum <- function(x) {
   s <- st4_settings(x)
-  if (is.null(s$stratum)) "all (none selected)" else
-    paste0(s$by, " = ", s$stratum)
+  if (is.null(s$stratum)) return("all (none selected)")
+  label <- stratum_label(s$strata[[s$stratum]])
+  if (identical(label, s$stratum) ||
+      identical(s$stratum, paste(unlist(s$strata[[s$stratum]]),
+                                 collapse = " / "))) label else
+    paste0(s$stratum, " (", label, ")")
 }
 
 describe_data <- function(x) {

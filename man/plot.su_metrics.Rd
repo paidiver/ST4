@@ -29,6 +29,7 @@ many.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-hard <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
+strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+hard <- get_stratum(strata, "hard")
 plot(su_metrics(hard, c("richness", "density", "shannon")))
 }

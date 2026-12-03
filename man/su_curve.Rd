@@ -13,7 +13,7 @@ su_curve(
 )
 }
 \arguments{
-\item{x}{Single images, from \code{\link[=select_stratum]{select_stratum()}}. Composite SUs
+\item{x}{Single images, from \code{\link[=get_stratum]{get_stratum()}}. Composite SUs
 cannot be used.}
 
 \item{metrics}{Metrics to work out, as in \code{\link[=su_metrics]{su_metrics()}}. Defaults to
@@ -57,7 +57,8 @@ images there are.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+sand <- get_stratum(strata, "sand")
 
 curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 curves

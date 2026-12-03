@@ -19,7 +19,7 @@ Settings that don't apply to \code{x} are left out.
 \description{
 Gets every setting behind a result in one place, like \code{\link[stats:getCall]{stats::getCall()}}
 does for a model. Works on the data from \code{\link[=st4_data]{st4_data()}},
-\code{\link[=select_stratum]{select_stratum()}} and \code{\link[=build_sample_units]{build_sample_units()}}, and on the results of
+\code{\link[=get_stratum]{get_stratum()}} and \code{\link[=build_sample_units]{build_sample_units()}}, and on the results of
 \code{\link[=su_metrics]{su_metrics()}}, \code{\link[=metric_cv]{metric_cv()}}, \code{\link[=sample_size_table]{sample_size_table()}}, \code{\link[=sample_size_data]{sample_size_data()}}
 and \code{\link[=su_curve]{su_curve()}}.
 }
@@ -32,7 +32,8 @@ size and seed used to build \code{sus}, as well as the power and alpha.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+sand <- get_stratum(strata, "sand")
 sus <- build_sample_units(sand, type = "area", size = 150, seed = 1)
 run_settings(sus)
 

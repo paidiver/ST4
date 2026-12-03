@@ -16,15 +16,15 @@ test_that("settings of single images", {
   # No stratum selected yet, so no stratum settings
   expect_null(s$stratum)
 
-  s <- run_settings(select_stratum(x, "sand", by = "Substratum"))
-  expect_equal(s$stratum_column, "Substratum")
-  expect_equal(s$stratum, "sand")
+  s <- run_settings(get_stratum(define_strata(x, "Substratum"), "sand"))
+  expect_equal(s$strata, "hard, sand")
+  expect_equal(s$stratum, "Substratum = sand")
   expect_equal(s$n_strata, 2L)
   expect_equal(s$units, "6 images")
 })
 
 test_that("settings of composite SUs include how they were built", {
-  sand <- select_stratum(run_data(), "sand", by = "Substratum")
+  sand <- get_stratum(define_strata(run_data(), "Substratum"), "sand")
   sus <- build_sample_units(sand, type = "images", size = 2, seed = 3)
   s <- run_settings(sus)
   expect_equal(s$su_type, "images")
@@ -37,7 +37,7 @@ test_that("settings of composite SUs include how they were built", {
 })
 
 test_that("results carry the settings of the data they came from", {
-  sand <- select_stratum(run_data(), "sand", by = "Substratum")
+  sand <- get_stratum(define_strata(run_data(), "Substratum"), "sand")
   sus <- build_sample_units(sand, type = "images", size = 2, seed = 3)
 
   s <- run_settings(su_metrics(sus, c("richness", "abundance")))
@@ -46,15 +46,15 @@ test_that("results carry the settings of the data they came from", {
 
   s <- run_settings(metric_cv(sus, "richness"))
   expect_equal(s$metrics, "richness")
-  expect_equal(s$stratum, "sand")
+  expect_equal(s$stratum, "Substratum = sand")
 
   s <- run_settings(sample_size_data(sus, delta = c(40, 80), power = 0.8))
   expect_equal(s$delta, c(40, 80))
   expect_equal(s$power, 0.8)
   expect_equal(s$alpha, 0.05)
-  # 2 substrata in the data, so 2 strata compared, taken from the data
+  # 2 substrata defined, so 2 strata compared
   expect_equal(s$strata_compared, 2L)
-  expect_equal(s$strata_compared_from, "the data")
+  expect_equal(s$strata_compared_from, "define_strata()")
   expect_equal(s$su_size, 2)
   expect_equal(s$seed, 3)
 })
@@ -70,22 +70,22 @@ test_that("settings of a sample size table", {
 })
 
 test_that("settings of curves include the seed", {
-  sand <- select_stratum(run_data(), "sand", by = "Substratum")
+  sand <- get_stratum(define_strata(run_data(), "Substratum"), "sand")
   curves <- su_curve(sand, "richness", times = 5, seed = 7)
   s <- run_settings(curves)
   expect_equal(s$times, 5)
   expect_equal(s$curve_seed, 7)
   expect_equal(s$max_images, 6)
-  expect_equal(s$stratum, "sand")
+  expect_equal(s$stratum, "Substratum = sand")
   # No seed given: none stored
   expect_null(run_settings(su_curve(sand, "richness", times = 5))$curve_seed)
 })
 
 test_that("printing lists every setting, and other objects give an error", {
-  sand <- select_stratum(run_data(), "sand", by = "Substratum")
+  sand <- get_stratum(define_strata(run_data(), "Substratum"), "sand")
   out <- capture.output(print(run_settings(sand)))
   expect_equal(out[1], "Run settings")
   expect_match(out, "Data citation +Test images", all = FALSE)
-  expect_match(out, "Stratum +sand", all = FALSE)
+  expect_match(out, "Stratum +Substratum = sand", all = FALSE)
   expect_error(run_settings(42), "No settings are stored on a numeric")
 })

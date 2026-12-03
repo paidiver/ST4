@@ -1,117 +1,165 @@
 # Small made-up data where the right answer is known
 strata_data <- function() {
   counts <- data.frame(
-    image = c("t1", "t2", "t3", "t4"),
-    asterias = c(2, 0, 1, 4),
-    cerianthid = c(0, 3, 1, 0)
+    image = paste0("t", 1:6),
+    asterias = c(2, 0, 1, 4, 0, 1),
+    cerianthid = c(0, 3, 1, 0, 2, 1)
   )
   metadata <- data.frame(
-    FileName = c("t1", "t2", "t3", "t4"),
-    Area_seabed_m2 = c(7.4, 6.9, 7.1, 7.0),
-    Substratum = c("hard", "sand", "sand", "hard + sand"),
-    Habitat = c("hard", "sand", "sand", "intermediate")
+    FileName = paste0("t", 1:6),
+    Area_seabed_m2 = 7,
+    Substratum = c("rock", "sand", "sand", "rock + sand", "mud", "sand"),
+    Observer = c("O1", "O1", "O2", "O2", "O1", "O2"),
+    Site = c(1, 4, 1, 4, 1, 4)
   )
   st4_data(counts, metadata)
 }
 
-test_that("keeps only the images in the stratum", {
-  y <- select_stratum(strata_data(), "sand", by = "Substratum")
-
-  expect_s3_class(y, c("st4_data", "data.frame"), exact = TRUE)
-  expect_equal(rownames(st4_comm(y)), c("t2", "t3"))
-  expect_equal(y$FileName, c("t2", "t3"))
-  expect_true(all(y$Substratum == "sand"))
+test_that("a whole column makes one stratum per value", {
+  x <- define_strata(strata_data(), "Substratum")
+  s <- st4_settings(x)
+  # Factor levels: mud, rock, rock + sand, sand
+  expect_equal(names(s$strata), c("mud", "rock", "rock + sand", "sand"))
+  expect_equal(s$n_strata, 4)
+  expect_null(s$stratum)
+  # All images are kept
+  expect_equal(nrow(x), 6)
 })
 
-test_that("matches the stratum exactly, not partly", {
-  # "hard" must not pick up "hard + sand"
-  y <- select_stratum(strata_data(), "hard", by = "Substratum")
-  expect_equal(rownames(st4_comm(y)), "t1")
+test_that("whole columns crossed make every combination, empty ones left out", {
+  # 4 substrata x 2 observers = 8 combinations; with images: mud/O1,
+  # rock/O1, sand/O1, rock + sand/O2, sand/O2 = 5
+  expect_message(x <- define_strata(strata_data(), c("Substratum", "Observer")),
+                 "3 of 8 combinations of Substratum, Observer have no images")
+  expect_equal(names(st4_settings(x)$strata),
+               c("mud / O1", "rock / O1", "sand / O1", "rock + sand / O2",
+                 "sand / O2"))
+  expect_equal(st4_settings(x)$n_strata, 5)
+  # More than 2 columns: sand / O2 / 4 is t6 only
+  y <- suppressMessages(define_strata(strata_data(),
+                                      c("Substratum", "Observer", "Site")))
+  expect_equal(get_stratum(y, "sand / O2 / 4")$FileName, "t6")
 })
 
-test_that("keeps all taxa and the counts for kept images", {
-  x <- strata_data()
-  y <- select_stratum(x, "sand", by = "Substratum")
-  expect_equal(colnames(st4_comm(y)), colnames(st4_comm(x)))
-  expect_equal(st4_comm(y), st4_comm(x)[c("t2", "t3"), ])
-  # Sand images t2 and t3: asterias 0 + 1 = 1, cerianthid 3 + 1 = 4, total 5
-  expect_equal(sum(st4_comm(y)), 5)
+test_that("hand-picked strata: AND across columns, OR within one", {
+  x <- suppressWarnings(define_strata(strata_data(),
+    rock      = list(Substratum = "rock"),
+    rock_sand = list(Substratum = c("rock", "sand")),
+    sand_o1   = list(Substratum = "sand", Observer = "O1"),
+    sand_o2   = list(Substratum = "sand", Observer = "O2")))
+  # rock: t1 only; "rock + sand" (t4) is its own value, not matched
+  expect_equal(get_stratum(x, "rock")$FileName, "t1")
+  # rock or sand: t1, t2, t3, t6
+  expect_equal(get_stratum(x, "rock_sand")$FileName, c("t1", "t2", "t3", "t6"))
+  # sand and O1: t2; sand and O2: t3, t6
+  expect_equal(get_stratum(x, "sand_o1")$FileName, "t2")
+  expect_equal(get_stratum(x, "sand_o2")$FileName, c("t3", "t6"))
+  expect_equal(st4_settings(x)$n_strata, 4)
 })
 
-test_that("uses another column when given", {
-  y <- select_stratum(strata_data(), "intermediate", by = "Habitat")
-  expect_equal(rownames(st4_comm(y)), "t4")
-  expect_equal(st4_settings(y)$by, "Habitat")
-  expect_equal(st4_settings(y)$stratum, "intermediate")
+test_that("strata can be mixed, and unnamed ones are named by definition", {
+  x <- suppressMessages(define_strata(strata_data(), "Observer",
+                                      list(Substratum = "sand", Site = 4)))
+  expect_equal(names(st4_settings(x)$strata),
+               c("O1", "O2", "Substratum = sand & Site = 4"))
 })
 
-test_that("strata split the data with nothing lost", {
-  x <- strata_data()
-  parts <- lapply(unique(x$Substratum),
-                  function(s) select_stratum(x, s, by = "Substratum"))
-  expect_equal(sum(vapply(parts, function(p) nrow(st4_comm(p)), numeric(1))),
-               nrow(st4_comm(x)))
+test_that("a warning is given when strata share images", {
+  # rock (t1) is inside rock_sand (t1, t2, t3, t6): 1 image shared
+  expect_warning(define_strata(strata_data(),
+                               rock = list(Substratum = "rock"),
+                               rock_sand = list(Substratum = c("rock", "sand"))),
+                 "Strata share images: rock and rock_sand \\(1\\)")
+  # Observers split the images, so no warning
+  expect_no_warning(define_strata(strata_data(), "Observer"))
+})
+
+test_that("get_stratum keeps the images, all taxa, and the settings", {
+  x <- define_strata(strata_data(), "Substratum")
+  sand <- get_stratum(x, "sand")
+  expect_s3_class(sand, c("st4_data", "data.frame"), exact = TRUE)
+  expect_equal(sand$FileName, c("t2", "t3", "t6"))
+  expect_equal(colnames(st4_comm(sand)), colnames(st4_comm(x)))
+  # Sand t2, t3, t6: asterias 0 + 1 + 1 = 2, cerianthid 3 + 1 + 1 = 5
+  expect_equal(sum(st4_comm(sand)), 7)
+  expect_equal(st4_settings(sand)$stratum, "sand")
+  expect_equal(st4_settings(sand)$n_strata, 4)
+  # By number: the 4th stratum is sand
+  expect_equal(get_stratum(x, 4)$FileName, sand$FileName)
+  # One stratum: no name needed
+  one <- define_strata(strata_data(), mud = list(Substratum = "mud"))
+  expect_equal(get_stratum(one)$FileName, "t5")
+})
+
+test_that("strata from a whole column split the data with nothing lost", {
+  x <- define_strata(strata_data(), "Substratum")
+  parts <- lapply(names(st4_settings(x)$strata), function(s) get_stratum(x, s))
+  expect_equal(sum(vapply(parts, nrow, integer(1))), nrow(x))
   expect_equal(sum(vapply(parts, function(p) sum(st4_comm(p)), numeric(1))),
                sum(st4_comm(x)))
 })
 
-test_that("keeps the unit type", {
-  expect_equal(st4_settings(select_stratum(strata_data(), "sand", by = "Substratum"))$unit, "images")
+test_that("print shows the strata and the chosen stratum", {
+  x <- define_strata(strata_data(), "Observer")
+  expect_output(print(x), "Strata defined: 2 \\(O1, O2\\)")
+  expect_output(print(get_stratum(x, "O1")), "Stratum: Observer = O1")
+  y <- define_strata(strata_data(), sand_o1 = list(Substratum = "sand",
+                                                   Observer = "O1"))
+  expect_output(print(get_stratum(y)),
+                "Stratum: sand_o1 \\(Substratum = sand & Observer = O1\\)")
 })
 
-test_that("print shows the stratum", {
-  expect_output(print(select_stratum(strata_data(), "sand", by = "Substratum")),
-                "Stratum: Substratum = sand")
+test_that("strata_table gives one row per stratum, a column per column used", {
+  x <- suppressWarnings(define_strata(strata_data(), "Observer",
+                                      rock = list(Substratum = "rock")))
+  tab <- strata_table(x)
+  expect_equal(tab$stratum, c("O1", "O2", "rock"))
+  expect_equal(tab$images, c(3L, 3L, 1L))
+  expect_equal(tab$Observer, c("O1", "O2", "(any)"))
+  expect_equal(tab$Substratum, c("(any)", "(any)", "rock"))
 })
 
-test_that("stops on bad input", {
+test_that("define_strata stops on bad input", {
   x <- strata_data()
-  expect_error(select_stratum(x, "mud", by = "Substratum"), "No images with Substratum = \"mud\"")
-  expect_error(select_stratum(x, "mud", by = "Substratum"), "hard, hard \\+ sand, sand")
-  expect_error(select_stratum(x, c("hard", "sand"), by = "Substratum"), "single value")
-  expect_error(select_stratum(x, "sand", by = "Depth"), "`Depth` not found")
-  expect_error(select_stratum(data.frame(), "sand"), "ST4 data from st4_data")
+  expect_error(define_strata(x), "at least one stratum")
+  expect_error(define_strata(x, "Depth"), "`Depth` can't hold strata")
+  expect_error(define_strata(x, "FileName"), "`FileName` can't hold strata")
+  expect_error(define_strata(x, list(Substratum = "gravel")),
+               "Not in `Substratum`: gravel.*mud, rock, rock \\+ sand, sand")
+  expect_error(define_strata(x, list(Substratum = "mud", Observer = "O2")),
+               "No images in stratum")
+  expect_error(define_strata(x, list("sand")), "list of column = values")
+  expect_error(define_strata(x, list(Substratum = NA)), "not NA")
+  expect_error(define_strata(x, rock = "Substratum"), "without a name")
+  expect_error(define_strata(x, 42), "column name or a list")
+  expect_error(define_strata(x, a = list(Substratum = "mud"),
+                             a = list(Substratum = "rock")),
+               "named more than once: a")
+  expect_error(define_strata(data.frame(), "Substratum"), "ST4 data")
 })
 
-test_that("by is required, and the error lists the columns (#102)", {
+test_that("missing values in a column used stop with an error", {
   x <- strata_data()
-  expect_error(select_stratum(x, "sand"),
-               "`by` is needed.*Columns in the metadata: Substratum, Habitat")
-  expect_error(select_stratum(x, "sand", by = "Depth"),
-               "Column `Depth` not found.*Substratum, Habitat")
-  # Any column can be used
-  y <- select_stratum(x, "sand", by = "Habitat")
-  expect_equal(rownames(st4_comm(y)), c("t2", "t3"))
+  x$Observer[2] <- NA
+  expect_error(define_strata(x, "Observer"),
+               "1 images have no value in `Observer`")
+  # Columns not used don't matter
+  expect_no_error(define_strata(x, "Substratum"))
 })
 
-# Metadata with strata columns of different kinds
-coded_data <- function() {
-  counts <- data.frame(image = paste0("t", 1:6), a = c(2, 0, 1, 4, 1, 3))
-  metadata <- data.frame(
-    FileName = paste0("t", 1:6),
-    Area_seabed_m2 = 7,
-    Substratum = c("hard", "sand", "sand", "hard", "sand", "hard"),
-    Depth = c(350, 412, 488, 351, 530, 602),
-    Site = c("1", "4", "7", "1", "4", "7"),
-    Observer = c(1, 2, 1, 2, 1, 2)
-  )
-  metadata$Site_factor <- factor(metadata$Site)
-  st4_data(counts, metadata)
-}
-
-test_that("text strata give no warning", {
-  expect_no_warning(select_stratum(coded_data(), "sand", by = "Substratum"))
+test_that("get_stratum stops on bad input", {
+  x <- define_strata(strata_data(), "Observer")
+  expect_error(get_stratum(strata_data(), "O1"), "No strata defined")
+  expect_error(get_stratum(x), "`stratum` is needed, as 2 strata")
+  expect_error(get_stratum(x, "O3"), "No stratum named `O3`.*O1, O2")
+  expect_error(get_stratum(x, 3), "between 1 and 2")
+  expect_error(get_stratum(x, c("O1", "O2")), "single name or number")
 })
 
-test_that("numeric strata warn, as they may not be groups (#111)", {
-  x <- coded_data()
-  expect_warning(y <- select_stratum(x, 350, by = "Depth"),
-                 "`Depth` holds numbers \\(6 distinct values\\)")
-  # The selection still runs
-  expect_equal(rownames(st4_comm(y)), "t1")
-  # Text that all reads as numbers warns too, when it isn't shared by many
-  # images: here 3 site codes over 6 images, 2 images each
-  expect_warning(select_stratum(x, "4", by = "Site"), "`Site` holds numbers")
+test_that("composite SUs can't be given strata", {
+  x <- get_stratum(define_strata(strata_data(), "Observer"), "O1")
+  sus <- build_sample_units(x, type = "images", size = 1, seed = 1)
+  expect_error(define_strata(sus, "Observer"), "single images")
 })
 
 # 30 images with numeric strata of different kinds (#124)
@@ -129,32 +177,6 @@ numbers_data <- function() {
   st4_data(counts, metadata)
 }
 
-test_that("whole numbers shared by many images are taken as codes (#124)", {
-  x <- numbers_data()
-  # 30 images / 3 values = 10 per value, at least 5: codes, no warning
-  expect_no_warning(y <- select_stratum(x, 4, by = "Site"))
-  expect_equal(nrow(st4_comm(y)), 10)
-  expect_no_warning(select_stratum(x, "4", by = "Site_text"))
-  expect_no_warning(select_stratum(x, 200, by = "Band"))
-})
-
-test_that("decimals and mostly-unique numbers still warn (#124)", {
-  x <- numbers_data()
-  # 30 images / 30 values = 1 per value: measurements
-  expect_warning(select_stratum(x, 351, by = "Depth"),
-                 "`Depth` holds numbers \\(30 distinct values\\)")
-  # Decimals warn even when repeated
-  expect_warning(select_stratum(x, 350.5, by = "Depth_dec"),
-                 "`Depth_dec` holds numbers")
-})
-
-test_that("factor and observer columns give no warning", {
-  x <- coded_data()
-  expect_no_warning(y <- select_stratum(x, "4", by = "Site_factor"))
-  expect_equal(rownames(st4_comm(y)), c("t2", "t5"))
-  # Observers are often numbered, so their column is not checked
-  expect_no_warning(select_stratum(x, 1, by = "Observer"))
-})
 
 test_that("strata_options lists each column, then its values", {
   x <- numbers_data()

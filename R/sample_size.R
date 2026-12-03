@@ -180,10 +180,9 @@ print.sample_size_table <- function(x, ...) {
 #' The CV, and so the answer, depends on the size of the units in `x`. Use
 #' data at the sample unit size you plan to survey with.
 #'
-#' The number of strata compared is the number in the column given to
-#' [select_stratum()], counted before the stratum was picked. Set `n_strata`
-#' to use a different number. If the data has fewer than 2 strata, the
-#' `n_strata` setting (2 by default) is used.
+#' The number of strata compared is the number of strata defined with
+#' [define_strata()]. Set `n_strata` to use a different number. If fewer
+#' than 2 strata are defined, the `n_strata` setting (2 by default) is used.
 #'
 #' @inheritParams sample_size
 #' @inheritParams su_metrics
@@ -202,7 +201,8 @@ print.sample_size_table <- function(x, ...) {
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' x <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' x <- get_stratum(strata, "hard")
 #' sample_size_data(x, delta = c(40, 80),
 #'                  metrics = c("richness", "density", "shannon"))
 #' @export
@@ -210,7 +210,7 @@ sample_size_data <- function(x, delta, metrics = "richness",
                              control = sample_size_control(), ...) {
   check_at_least(delta, "delta", 0.1)
   ctl <- resolve_control(control, list(...), sample_size_control)
-  # Number of strata from the data, unless the user set it
+  # Number of strata defined, unless the user set it
   from_data <- !"n_strata" %in% attr(ctl, "changed") &&
     isTRUE(st4_settings(x)$n_strata >= 2)
   if (from_data) ctl$n_strata <- st4_settings(x)$n_strata
@@ -243,7 +243,7 @@ print.sample_size_data <- function(x, ...) {
   cat("Data: ", attr(x, "data"), "\n", sep = "")
   cat("Data citation: ", attr(x, "data_citation"), "\n", sep = "")
   cat(s$n_strata, " strata compared",
-      if (isTRUE(attr(x, "n_strata_from_data"))) " (from the data)",
+      if (isTRUE(attr(x, "n_strata_from_data"))) " (strata defined)",
       ", alpha ", s$alpha, ", power ", s$power, "\n\n", sep = "")
 
   df <- as.data.frame(unclass(x), stringsAsFactors = FALSE)

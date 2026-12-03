@@ -9,7 +9,7 @@
 #'   small, and diversity metrics and CVs will be unreliable.
 #' * Individuals and seabed area per unit: mean and range. A wide range of
 #'   areas means the units are uneven in size.
-#' * Taxa seen, out of all the taxa in the data. [select_stratum()] keeps
+#' * Taxa seen, out of all the taxa in the data. [get_stratum()] keeps
 #'   every taxon, so some may have no individuals in the stratum.
 #' * Taxa seen once (singletons) or twice (doubletons). Many rare taxa mean
 #'   richness keeps rising as more images are added.
@@ -18,7 +18,7 @@
 #'   dropped.
 #'
 #' @param object ST4 data: single images from [st4_data()] or
-#'   [select_stratum()], or composite SUs from [build_sample_units()].
+#'   [get_stratum()], or composite SUs from [build_sample_units()].
 #' @param top Number of most common taxa to show.
 #' @param ... Not used.
 #'
@@ -29,7 +29,8 @@
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 #' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
 #'                              package = "ST4")
-#' sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' sand <- get_stratum(strata, "sand")
 #' summary(sand)
 #'
 #' # The same for composite sample units

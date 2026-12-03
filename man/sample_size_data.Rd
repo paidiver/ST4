@@ -14,7 +14,7 @@ sample_size_data(
 }
 \arguments{
 \item{x}{ST4 data: single images from \code{\link[=st4_data]{st4_data()}} or
-\code{\link[=select_stratum]{select_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
+\code{\link[=get_stratum]{get_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
 
 \item{delta}{Smallest true differences to detect, in \% of the mean. One
 column of results is given for each.}
@@ -51,16 +51,16 @@ that needs the most, which is flagged as the worst case.
 The CV, and so the answer, depends on the size of the units in \code{x}. Use
 data at the sample unit size you plan to survey with.
 
-The number of strata compared is the number in the column given to
-\code{\link[=select_stratum]{select_stratum()}}, counted before the stratum was picked. Set \code{n_strata}
-to use a different number. If the data has fewer than 2 strata, the
-\code{n_strata} setting (2 by default) is used.
+The number of strata compared is the number of strata defined with
+\code{\link[=define_strata]{define_strata()}}. Set \code{n_strata} to use a different number. If fewer
+than 2 strata are defined, the \code{n_strata} setting (2 by default) is used.
 }
 \examples{
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-x <- select_stratum(st4_data(counts_file, metadata_file), "hard", by = "Substratum")
+strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+x <- get_stratum(strata, "hard")
 sample_size_data(x, delta = c(40, 80),
                  metrics = c("richness", "density", "shannon"))
 }

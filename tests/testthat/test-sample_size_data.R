@@ -99,7 +99,7 @@ test_that("print flags the metric with the highest CV", {
 test_that("metric_cv and sample_size_data say which data they came from", {
   files <- c(system.file("extdata", "synthetic_counts.csv", package = "ST4"),
              system.file("extdata", "synthetic_metadata.csv", package = "ST4"))
-  x <- select_stratum(st4_data(files[1], files[2]), "hard", by = "Substratum")
+  x <- get_stratum(define_strata(st4_data(files[1], files[2]), "Substratum"), "hard")
   # The synthetic data has 30 images in the hard substratum
   label <- "Data: 30 images, stratum Substratum = hard"
   expect_output(print(metric_cv(x)), label)
@@ -109,7 +109,7 @@ test_that("metric_cv and sample_size_data say which data they came from", {
 test_that("works on the synthetic data", {
   files <- c(system.file("extdata", "synthetic_counts.csv", package = "ST4"),
              system.file("extdata", "synthetic_metadata.csv", package = "ST4"))
-  x <- select_stratum(st4_data(files[1], files[2]), "hard", by = "Substratum")
+  x <- get_stratum(define_strata(st4_data(files[1], files[2]), "Substratum"), "hard")
   out <- sample_size_data(x, delta = 40, metrics = c("richness", "density"))
   expect_equal(nrow(out), 2)
   expect_true(all(out$n_delta_40 >= 2, na.rm = TRUE))
@@ -130,18 +130,18 @@ strata_cv_data <- function() {
   st4_data(counts, metadata)
 }
 
-test_that("the number of strata comes from the data", {
-  x <- select_stratum(strata_cv_data(), "sand", by = "Substratum")
+test_that("the number of strata is the number defined", {
+  x <- get_stratum(define_strata(strata_cv_data(), "Substratum"), "sand")
   # sand, hard and mud: 3 strata
   expect_equal(st4_settings(x)$n_strata, 3)
   out <- sample_size_data(x, delta = 40)
   expect_equal(attr(out, "settings")$n_strata, 3)
   expect_equal(out$n_delta_40, sample_size(out$cv, 40, n_strata = 3))
-  expect_output(print(out), "3 strata compared \\(from the data\\)")
+  expect_output(print(out), "3 strata compared \\(strata defined\\)")
 })
 
 test_that("n_strata set by the user wins over the data", {
-  x <- select_stratum(strata_cv_data(), "sand", by = "Substratum")
+  x <- get_stratum(define_strata(strata_cv_data(), "Substratum"), "sand")
   out <- sample_size_data(x, delta = 40, n_strata = 2)
   expect_equal(attr(out, "settings")$n_strata, 2)
   expect_output(print(out), "2 strata compared, alpha")
@@ -158,7 +158,7 @@ test_that("the n_strata setting is used without a stratum", {
 })
 
 test_that("composite SUs keep the number of strata", {
-  x <- select_stratum(strata_cv_data(), "sand", by = "Substratum")
+  x <- get_stratum(define_strata(strata_cv_data(), "Substratum"), "sand")
   sus <- build_sample_units(x, type = "images", size = 2, seed = 1)
   expect_equal(st4_settings(sus)$n_strata, 3)
 })

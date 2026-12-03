@@ -25,7 +25,7 @@
 #' the data (often a typo or a difference in case, such as `"Sand"`).
 #'
 #' @param x Image metadata: ST4 data from [st4_data()] or
-#'   [select_stratum()], or a data frame with one row per image. Images do not
+#'   [get_stratum()], or a data frame with one row per image. Images do not
 #'   need to be annotated yet.
 #' @param tags The tags to pick images by, such as `c("sand", "coarse")`.
 #' @param observers The number of observers, or their names, such as

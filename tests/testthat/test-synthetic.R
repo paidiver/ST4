@@ -40,7 +40,7 @@ test_that("the files have the same layout as the real files", {
 test_that("hard substrata have more individuals per image than sand", {
   files <- synthetic_files()
   x <- st4_data(files[["counts"]], files[["metadata"]])
-  per_image <- function(s) mean(rowSums(st4_comm(select_stratum(x, s, by = "Substratum"))))
+  per_image <- function(s) mean(rowSums(st4_comm(get_stratum(define_strata(x, "Substratum"), s))))
   expect_gt(per_image("hard"), 5 * per_image("sand"))
 })
 

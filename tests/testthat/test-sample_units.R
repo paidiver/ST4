@@ -11,7 +11,7 @@ units_data <- function() {
     Area_seabed_m2 = c(5, 5, 5, 5, 5, 5, 5),
     Substratum = c(rep("sand", 6), "hard")
   )
-  select_stratum(st4_data(counts, metadata), "sand", by = "Substratum")
+  get_stratum(define_strata(st4_data(counts, metadata), "Substratum"), "sand")
 }
 
 test_that("group_images adds images until the target is reached", {
@@ -136,7 +136,7 @@ test_that("later steps work on SUs", {
 test_that("keeps the stratum and data citation", {
   y <- build_sample_units(units_data(), type = "images", size = 2, seed = 1)
   expect_equal(st4_settings(y)$stratum, "sand")
-  expect_equal(st4_settings(y)$by, "Substratum")
+  expect_equal(names(st4_settings(y)$strata), c("hard", "sand"))
   expect_equal(st4_settings(y)$data_citation, "No Data Citation")
 })
 

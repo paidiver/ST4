@@ -20,7 +20,7 @@ summary_data <- function() {
     Area_seabed_m2 = c(2, 5, 8, 10, 4),
     Substratum = c("sand", "sand", "sand", "sand", "hard")
   )
-  select_stratum(st4_data(counts, metadata), "sand", by = "Substratum")
+  get_stratum(define_strata(st4_data(counts, metadata), "Substratum"), "sand")
 }
 
 test_that("summary of images gives the data check values", {

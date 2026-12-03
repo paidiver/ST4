@@ -11,8 +11,9 @@ plot_data <- function() {
     Area_seabed_m2 = c(5, 6, 5, 7, 5, 6),
     Substratum = "sand"
   )
-  select_stratum(st4_data(counts, metadata, data_citation = "Test images"),
-                 "sand", by = "Substratum")
+  get_stratum(define_strata(st4_data(counts, metadata,
+                                     data_citation = "Test images"),
+                            "Substratum"), "sand")
 }
 
 # Runs a plot at a few device sizes and checks the text size is put back
@@ -113,8 +114,8 @@ test_that("the CV plot key names strata when the unit counts match (#101)", {
   x <- st4_data(
     system.file("extdata", "bodc_counts.csv", package = "ST4"),
     system.file("extdata", "bodc_metadata.csv", package = "ST4"))
-  o1 <- metric_cv(select_stratum(x, "Observer 1", by = "Observer"), "richness")
-  o2 <- metric_cv(select_stratum(x, "Observer 2", by = "Observer"), "richness")
+  o1 <- metric_cv(get_stratum(define_strata(x, "Observer"), "Observer 1"), "richness")
+  o2 <- metric_cv(get_stratum(define_strata(x, "Observer"), "Observer 2"), "richness")
   file <- withr::local_tempfile(fileext = ".pdf")
   grDevices::pdf(file, compress = FALSE)
   plot(o1, o2)

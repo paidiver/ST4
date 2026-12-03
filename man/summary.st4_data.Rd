@@ -8,7 +8,7 @@
 }
 \arguments{
 \item{object}{ST4 data: single images from \code{\link[=st4_data]{st4_data()}} or
-\code{\link[=select_stratum]{select_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
+\code{\link[=get_stratum]{get_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
 
 \item{top}{Number of most common taxa to show.}
 
@@ -30,7 +30,7 @@ It gives:
 small, and diversity metrics and CVs will be unreliable.
 \item Individuals and seabed area per unit: mean and range. A wide range of
 areas means the units are uneven in size.
-\item Taxa seen, out of all the taxa in the data. \code{\link[=select_stratum]{select_stratum()}} keeps
+\item Taxa seen, out of all the taxa in the data. \code{\link[=get_stratum]{get_stratum()}} keeps
 every taxon, so some may have no individuals in the stratum.
 \item Taxa seen once (singletons) or twice (doubletons). Many rare taxa mean
 richness keeps rising as more images are added.
@@ -43,7 +43,8 @@ dropped.
 counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
 metadata_file <- system.file("extdata", "synthetic_metadata.csv",
                              package = "ST4")
-sand <- select_stratum(st4_data(counts_file, metadata_file), "sand", by = "Substratum")
+strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+sand <- get_stratum(strata, "sand")
 summary(sand)
 
 # The same for composite sample units
