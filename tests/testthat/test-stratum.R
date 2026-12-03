@@ -58,7 +58,8 @@ test_that("hand-picked strata: AND across columns, OR within one", {
 })
 
 test_that("strata can be mixed, and unnamed ones are named by definition", {
-  x <- suppressMessages(define_strata(strata_data(), "Observer",
+  # Observer and the sand/site 4 stratum share images: warning silenced
+  x <- suppressWarnings(define_strata(strata_data(), "Observer",
                                       list(Substratum = "sand", Site = 4)))
   expect_equal(names(st4_settings(x)$strata),
                c("O1", "O2", "Substratum = sand & Site = 4"))
@@ -101,7 +102,8 @@ test_that("strata from a whole column split the data with nothing lost", {
 
 test_that("print shows the strata and the chosen stratum", {
   x <- define_strata(strata_data(), "Observer")
-  expect_output(print(x), "Strata defined: 2 \\(O1, O2\\)")
+  expect_output(print(x), "Strata compared: 2")
+  expect_output(print(x), "O1 +3 +O1")
   expect_output(print(get_stratum(x, "O1")), "Stratum: Observer = O1")
   y <- define_strata(strata_data(), sand_o1 = list(Substratum = "sand",
                                                    Observer = "O1"))
@@ -236,4 +238,46 @@ test_that("subsets of strata_options are plain data frames", {
   # Prints as a table, with no warnings
   expect_no_warning(capture.output(print(cols)))
   expect_equal(class(out[out$type == "value", ]), "data.frame")
+})
+
+test_that("define_strata gives st4_strata data that works as a data frame", {
+  x0 <- strata_data()
+  x <- define_strata(x0, "Observer")
+  expect_equal(class(x), c("st4_strata", "st4_data", "data.frame"))
+  # Same table as the data it came from
+  expect_identical(as.data.frame(x), as.data.frame(x0))
+  expect_equal(nrow(x), 6)
+  expect_equal(x$Substratum, x0$Substratum)
+  # Row subsets keep the strata
+  y <- x[x$Site == 1, ]
+  expect_s3_class(y, "st4_strata")
+  # Site 1 is t1, t3, t5: O1 t1, t5; O2 t3
+  expect_equal(strata_table(y)$images, c(2L, 1L))
+  # Dropping a column the strata use drops the strata, not the data
+  z <- x[, names(x) != "Observer"]
+  expect_equal(class(z), c("st4_data", "data.frame"))
+  expect_null(st4_settings(z)$strata)
+})
+
+test_that("get_stratum gives st4_data of one stratum", {
+  x <- define_strata(strata_data(), "Observer")
+  o1 <- get_stratum(x, "O1")
+  expect_equal(class(o1), c("st4_data", "data.frame"))
+  expect_output(print(o1), "Stratum: Observer = O1")
+})
+
+test_that("functions for one stratum stop on several", {
+  x <- define_strata(strata_data(), "Observer")
+  expect_error(su_curve(x, "richness"), "holds 2 strata. su_curve\\(\\)")
+  expect_error(build_sample_units(x, type = "images", size = 2),
+               "holds 2 strata. build_sample_units")
+  expect_error(metric_cv(x, "richness"), "take one out with get_stratum")
+  expect_error(sample_size_data(x, delta = 40), "holds 2 strata")
+})
+
+test_that("strata_table needs strata", {
+  expect_error(strata_table(strata_data()), "No strata defined")
+  # Kept on one stratum, for its settings
+  x <- get_stratum(define_strata(strata_data(), "Observer"), "O1")
+  expect_equal(strata_table(x)$stratum, c("O1", "O2"))
 })

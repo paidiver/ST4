@@ -123,6 +123,7 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 su_curve <- function(x, metrics = "richness", control = su_curve_control(),
                      seed = NULL, ...) {
   check_su_images(x)
+  check_one_stratum(x, "su_curve")
   control <- resolve_control(control, list(...), su_curve_control)
   metrics <- as_metric_list(metrics)
   n <- nrow(x)

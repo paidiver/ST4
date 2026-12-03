@@ -393,6 +393,7 @@ as_metric_list <- function(metrics) {
 #' metric_cv(x, c("richness", "density", "shannon"))
 #' @export
 metric_cv <- function(x, metrics = "richness", ...) {
+  check_one_stratum(x, "metric_cv")
   values <- su_metrics(x, metrics, ...)[-1]
 
   rows <- lapply(names(values), function(name) {
