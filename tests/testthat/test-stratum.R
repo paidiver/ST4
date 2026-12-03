@@ -226,3 +226,14 @@ test_that("strata_options prints the first n values per column", {
   expect_true("Depth (column: 30 values, 30 images)" %in% printed)
   expect_true("  ... 25 more" %in% printed)
 })
+
+test_that("subsets of strata_options are plain data frames", {
+  out <- strata_options(numbers_data())
+  # 5 columns, so 5 rows of type "column"
+  cols <- out[out$type == "column", ]
+  expect_equal(class(cols), "data.frame")
+  expect_equal(nrow(cols), 5)
+  # Prints as a table, with no warnings
+  expect_no_warning(capture.output(print(cols)))
+  expect_equal(class(out[out$type == "value", ]), "data.frame")
+})

@@ -308,7 +308,8 @@ strata_table <- function(x) {
 #'
 #' The image id and seabed area columns are left out. Missing values are
 #' listed as `NA`. When printed, the first `n` values of each column are
-#' shown; use `print(x, n = Inf)` or [View()] to see them all.
+#' shown; use `print(x, n = Inf)` or [View()] to see them all. Subsets, such
+#' as `opts[opts$type == "column", ]`, are plain data frames.
 #'
 #' @param x ST4 data from [st4_data()].
 #'
@@ -351,6 +352,14 @@ strata_options <- function(x) {
                                            images = integer())), rows))
   rownames(out) <- NULL
   class(out) <- c("strata_options", "data.frame")
+  out
+}
+
+# Subsets, such as opts[opts$type == "column", ], are plain data frames
+#' @export
+`[.strata_options` <- function(x, ...) {
+  out <- NextMethod()
+  if (is.data.frame(out)) class(out) <- "data.frame"
   out
 }
 
