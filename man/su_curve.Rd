@@ -9,6 +9,7 @@ su_curve(
   metrics = "richness",
   control = su_curve_control(),
   seed = NULL,
+  keep_runs = FALSE,
   ...
 )
 }
@@ -26,6 +27,10 @@ curves. Setting it here does not change the random numbers used by the
 rest of your R session. If \code{NULL}, the session's random numbers are
 used, so \code{\link[=set.seed]{set.seed()}} works as usual.}
 
+\item{keep_runs}{Keep every random order, not just the summary. Get them
+with \code{\link[=su_runs]{su_runs()}}. Off by default, as the table can be large (orders x
+steps x metrics x strata rows).}
+
 \item{...}{Settings to change, given straight to this function instead of
 through \code{control}. For example \code{times = 200}.}
 }
@@ -34,7 +39,8 @@ A \code{su_curve} object: a data frame with one row per number of
 images and metric. The columns are \code{images}, \code{area} and \code{individuals}
 (medians over the random orders), \code{metric}, and the metric's \code{median},
 \code{lower} and \code{upper} (edges of the band), \code{mean} and \code{sd}. The settings
-used are kept in \code{attr(x, "settings")}.
+used are kept in \code{attr(x, "settings")}, and the random orders in
+\code{attr(x, "runs")} when \code{keep_runs = TRUE}.
 }
 \description{
 Shows how each metric changes as more images are pooled into one sample
@@ -62,6 +68,10 @@ sand <- get_stratum(strata, "sand")
 
 curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 curves
+
+# Every random order, one row per order, step and metric
+curves <- su_curve(sand, "richness", times = 50, seed = 1, keep_runs = TRUE)
+head(su_runs(curves))
 }
 \references{
 Benoist, N.M.A., Morris, K.J., Bett, B.J., et al. (2019). Monitoring mosaic

@@ -95,6 +95,9 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #'   curves. Setting it here does not change the random numbers used by the
 #'   rest of your R session. If `NULL`, the session's random numbers are
 #'   used, so [set.seed()] works as usual.
+#' @param keep_runs Keep every random order, not just the summary. Get them
+#'   with [su_runs()]. Off by default, as the table can be large (orders x
+#'   steps x metrics x strata rows).
 #' @param ... Settings to change, given straight to this function instead of
 #'   through `control`. For example `times = 200`.
 #'
@@ -102,7 +105,8 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #'   images and metric. The columns are `images`, `area` and `individuals`
 #'   (medians over the random orders), `metric`, and the metric's `median`,
 #'   `lower` and `upper` (edges of the band), `mean` and `sd`. The settings
-#'   used are kept in `attr(x, "settings")`.
+#'   used are kept in `attr(x, "settings")`, and the random orders in
+#'   `attr(x, "runs")` when `keep_runs = TRUE`.
 #'
 #' @references
 #' Benoist, N.M.A., Morris, K.J., Bett, B.J., et al. (2019). Monitoring mosaic
@@ -118,10 +122,17 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #'
 #' curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 #' curves
+#'
+#' # Every random order, one row per order, step and metric
+#' curves <- su_curve(sand, "richness", times = 50, seed = 1, keep_runs = TRUE)
+#' head(su_runs(curves))
 #' @export
 su_curve <- function(x, metrics = "richness", control = su_curve_control(),
-                     seed = NULL, ...) {
+                     seed = NULL, keep_runs = FALSE, ...) {
   check_su_images(x)
+  if (!isTRUE(keep_runs) && !isFALSE(keep_runs)) {
+    stop("`keep_runs` must be TRUE or FALSE.", call. = FALSE)
+  }
   control <- resolve_control(control, list(...), su_curve_control)
   metrics <- as_metric_list(metrics)
   parts <- split_strata(x)
@@ -196,14 +207,70 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
   })
   out <- do.call(rbind, rows)
   out <- cbind(stratum_columns(x, out$stratum), out[-1])
+  kept <- if (keep_runs) runs_table(x, runs, plans, metrics, control$times)
 
-  structure(out, settings = control,
+  structure(out, settings = control, runs = kept,
             data = describe_data(x), stratum = describe_stratum(x),
             strata_columns = strata_column_names(x),
             n_images = vapply(parts, nrow, integer(1)),
             data_citation = st4_settings(x)$data_citation,
             data_settings = data_settings(x), seed = seed,
             class = c("su_curve", "data.frame"))
+}
+
+# Every random order as a long table: one row per order, step and metric
+runs_table <- function(x, runs, plans, metrics, times) {
+  rows <- lapply(names(runs), function(stratum) {
+    run <- runs[[stratum]]
+    steps <- plans[[stratum]]$steps
+    do.call(rbind, lapply(names(metrics), function(name) {
+      v <- matrix(run$values[, , name, drop = TRUE], nrow = times)
+      # t(): one order's steps together, in order of images
+      data.frame(stratum = stratum,
+                 run = rep(seq_len(times), each = length(steps)),
+                 images = rep(steps, times),
+                 area = as.vector(t(run$area)),
+                 individuals = as.vector(t(run$individuals)),
+                 metric = name,
+                 value = as.vector(t(v)))
+    }))
+  })
+  out <- do.call(rbind, rows)
+  cbind(stratum_columns(x, out$stratum), out[-1])
+}
+
+#' Every random order behind sample unit size curves
+#'
+#' The raw accumulations behind [su_curve()]: for each random order of
+#' images, the metric after 1, 2, 3, ... images are pooled. The curve's
+#' median and band are summaries of these.
+#'
+#' @param x A `su_curve` object made with `keep_runs = TRUE`.
+#'
+#' @return A data frame with one row per random order, step and metric:
+#'   `stratum` (and the strata columns), `run` (the order, 1 to `times`),
+#'   `images`, `area`, `individuals`, `metric` and `value`.
+#'
+#' @examples
+#' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
+#' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
+#'                              package = "ST4")
+#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
+#' sand <- get_stratum(strata, "sand")
+#' curves <- su_curve(sand, "richness", times = 50, seed = 1, keep_runs = TRUE)
+#' runs <- su_runs(curves)
+#' runs[runs$run == 1, ][1:10, ]
+#' @export
+su_runs <- function(x) {
+  if (!inherits(x, "su_curve")) {
+    stop("`x` must come from su_curve().", call. = FALSE)
+  }
+  runs <- attr(x, "runs")
+  if (is.null(runs)) {
+    stop("The random orders were not kept. Run su_curve() again with ",
+         "`keep_runs = TRUE`.", call. = FALSE)
+  }
+  runs
 }
 
 # Steps for a curve on `n` images. Without replacement it can't pass `n`:
@@ -290,6 +357,9 @@ print.su_curve <- function(x, ...) {
   if (several) {
     cat("\nA few steps shown per curve. See them all with",
         "View(as.data.frame(x)).\n")
+  }
+  if (!is.null(attr(x, "runs"))) {
+    cat("\nEvery random order is kept: see su_runs(x).\n")
   }
   invisible(x)
 }
