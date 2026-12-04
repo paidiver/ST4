@@ -40,10 +40,6 @@ test_that("results carry the settings of the data they came from", {
   sand <- get_stratum(define_strata(run_data(), "Substratum"), "sand")
   sus <- build_sample_units(sand, type = "images", size = 2, seed = 3)
 
-  s <- run_settings(su_metrics(sus, c("richness", "abundance")))
-  expect_equal(s$metrics, c("richness", "abundance"))
-  expect_equal(s$seed, 3)
-
   s <- run_settings(metric_cv(sus, "richness"))
   expect_equal(s$metrics, "richness")
   expect_equal(s$stratum, "Substratum = sand")
@@ -57,16 +53,6 @@ test_that("results carry the settings of the data they came from", {
   expect_equal(s$strata_compared_from, "define_strata()")
   expect_equal(s$su_size, 2)
   expect_equal(s$seed, 3)
-})
-
-test_that("settings of a sample size table", {
-  s <- run_settings(sample_size_table(cv = c(10, 20), delta = 40,
-                                      n_strata = 3))
-  expect_equal(s$cv, c(10, 20))
-  expect_equal(s$delta, 40)
-  expect_equal(s$strata_compared, 3)
-  expect_equal(s$strata_compared_from, "sample_size_control()")
-  expect_null(s$data_citation)
 })
 
 test_that("settings of curves include the seed", {

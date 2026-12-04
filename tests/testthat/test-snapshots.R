@@ -15,21 +15,17 @@ test_that("data and stratum printouts and summaries", {
   })
 })
 
-test_that("metrics for single images", {
+test_that("CVs for single images", {
   sand <- synthetic_sand()
   # The empty sand images give warnings, kept in the snapshot
   expect_snapshot({
-    m <- su_metrics(sand, metrics)
-    head(m)
-    summary(m)
+    metric_cv(sand, metrics)
   })
 })
 
 test_that("number of SUs needed", {
   sand <- synthetic_sand()
   expect_snapshot({
-    sample_size(cv = 25, delta = 40)
-    sample_size_table()
     sample_size_data(sand, delta = 40, metrics = metrics)
   })
 })
@@ -40,8 +36,6 @@ test_that("composite SUs with a fixed seed", {
     sus
     summary(sus)
     st4_meta(sus)
-    head(su_members(sus))
-    summary(su_metrics(sus, metrics))
     sample_size_data(sus, delta = 40, metrics = metrics)
   })
 })

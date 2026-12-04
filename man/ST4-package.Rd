@@ -17,7 +17,7 @@ larger mosaic and cut into pieces ("tiles") is treated the same way, one
 row per piece.
 \item \strong{Sample unit (SU)}: the replicate a metric is measured on and that the
 survey is designed around (n in Equation 1 of Durden et al. 2016, see
-\code{\link[=sample_size]{sample_size()}}). There are two kinds:
+\code{\link[=sample_size_data]{sample_size_data()}}). There are two kinds:
 \itemize{
 \item \strong{Single-image SU}: one image, a row of the data from \code{\link[=st4_data]{st4_data()}}
 and \code{\link[=get_stratum]{get_stratum()}}.
@@ -35,7 +35,7 @@ freedom in Equation 1.
 }
 
 In one analysis each image is either its own SU or part of one composite
-SU, never both. Both kinds are ST4 data frames, so \code{\link[=su_metrics]{su_metrics()}},
+SU, never both. Both kinds are ST4 data frames, so \code{\link[=su_curve]{su_curve()}},
 \code{\link[=metric_cv]{metric_cv()}} and \code{\link[=sample_size_data]{sample_size_data()}} work on either. The number of
 images needed for a survey is the number of SUs times the images per SU.
 }

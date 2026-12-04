@@ -71,6 +71,19 @@ survey <- st4_data("annotations.xlsx", "images.xlsx", labels = "labels.xlsx")
 
 Example data: `?synthetic_data`, `?synthetic_ifdo` and `?bodc_data`.
 
+## Use
+
+```r
+strata_options(survey)                       # columns and values to pick from
+x <- define_strata(survey, "Substratum")     # one stratum per substratum
+su_curve(x, c("richness", "density"))        # SU size curves per stratum
+
+sand <- get_stratum(x, "sand")
+sus <- build_sample_units(sand, size = 150)  # composite SUs of 150 m²
+sample_size_data(sus, delta = 40)            # SUs needed per stratum
+run_settings(sus)                            # settings behind a result
+```
+
 ## Splitting images between observers
 
 Before annotation, `assign_observers()` shares images out between observers,

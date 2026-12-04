@@ -14,7 +14,7 @@ settings are not confirmed yet (#42).
   column (as in vegan's data), and the seabed area is optional. A data
   citation is carried through every result.
 * The data is a data frame (`st4_data`) that works with `View()`, `[` and
-  dplyr. `su_members()` lists the images in each composite SU.
+  dplyr.
 * `strata_options()` lists each metadata column and its values, with the
   images for each. A stratum is any group of images sharing tags in the
   metadata (substratum, habitat, depth band, site, observer).
@@ -34,18 +34,16 @@ settings are not confirmed yet (#42).
 
 ## Metrics
 
-* `su_metrics()` calculates metrics for each image or SU, with vegan:
-  richness, abundance, density, Shannon, Simpson, inverse Simpson, Pielou,
-  unbiased Simpson, Fisher's alpha, Renyi and Tsallis (one column per scale),
-  or any metric given as a function.
-* `summary()` of the metrics and `metric_cv()` give the mean, CV and zeros of
-  each metric.
+* `metric_cv()` gives the mean, SD and CV of each metric across images or
+  SUs. Metrics are worked out by vegan: richness, abundance, density,
+  Shannon, Simpson, inverse Simpson, Pielou, unbiased Simpson, Fisher's
+  alpha, Renyi and Tsallis (one per scale), or any metric given as a
+  function.
 
 ## Number of sample units
 
-* `sample_size()` and `sample_size_table()`: Equation 1 of Durden et al.
-  (2016), for set CVs and deltas. With Durden's settings it matches Table 1.
-* `sample_size_data()`: the same with CVs from the data. The number of
+* `sample_size_data()`: Equation 1 of Durden et al. (2016) with CVs from
+  the data. With Durden's settings it matches their Table 1. The number of
   strata compared is the number defined with `define_strata()`.
 
 ## Sample unit size
@@ -55,11 +53,8 @@ settings are not confirmed yet (#42).
 * `build_sample_units()`: composite SUs of a set seabed area, number of
   individuals or number of images, built at random within one stratum.
 
-## Plots, settings and output
+## Settings
 
-* Plots of the metrics, the sample size table (heatmap), SUs needed per
-  metric, CVs of images against SUs, and SU size curves. Plain base R plots
-  that export cleanly from RStudio.
 * `sample_size_control()`, `sample_unit_control()` and `su_curve_control()`
   hold every setting, with defaults.
 * `run_settings()` lists every setting behind any result.
@@ -76,5 +71,6 @@ settings are not confirmed yet (#42).
 * Default settings are still to be confirmed (#42).
 * No automatic rule yet for where the SU size curves level off (#24, #107).
   The SU size is read off the curves.
-* Curves and SUs are made one stratum at a time; plotting several strata
-  side by side is planned (#140).
+* No plots yet. ggplot2 plots of several strata and metrics are planned
+  (#140).
+* SUs are built one stratum at a time.

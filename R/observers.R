@@ -169,8 +169,7 @@ assign_observers <- function(x, tags, observers, match = c("any", "all"),
             class = c("observer_split", "data.frame"))
 }
 
-# Images per observer and tag, counted from the rows of `x`. Observers and
-# tags are factors with every one as a level, so any with no images show as 0.
+# Images per observer and tag; empty combinations show as 0
 images_per_tag <- function(x) {
   tags <- attr(x, "tags")
   observers <- factor(x$Observer, levels = attr(x, "observers"))
@@ -210,8 +209,7 @@ print.observer_split <- function(x, ...) {
   invisible(x)
 }
 
-# Joins the tags of a group. Not " + ", which tags often contain (e.g. the
-# substratum "sand + hard").
+# Joins tags. Not " + ", as tags contain it ("sand + hard")
 group_sep <- " & "
 
 # Observer names from a number (Observer 1, Observer 2, ...) or given names

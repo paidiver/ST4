@@ -78,7 +78,7 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #' target size. The images are in a random order, so the images used are still
 #' a random selection.
 #'
-#' The result is ST4 data with one row per SU, so [su_metrics()],
+#' The result is ST4 data with one row per SU, so
 #' [metric_cv()] and [sample_size_data()] work on SUs the same way as on
 #' images. Counts and seabed area are summed over the images in each SU.
 #'
@@ -94,8 +94,8 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #'
 #' @return ST4 data with one row per SU. Its metadata columns are `SU` (SU
 #'   id), the seabed area and `n_images`, then the summed counts. The images
-#'   in each SU are listed by [su_members()], and the settings used and the
-#'   number of images dropped are kept in its settings (see [run_settings()]).
+#'   in each SU, the settings used and the number of images dropped are kept
+#'   in its settings (see [run_settings()]).
 #'
 #' @references
 #' Benoist, N.M.A., Morris, K.J., Bett, B.J., et al. (2019). Monitoring mosaic
@@ -112,7 +112,6 @@ sample_unit_control <- function(type = c("area", "individuals", "images"),
 #' # SUs of about 150 m² each
 #' sus <- build_sample_units(sand, seed = 1)
 #' sus
-#' head(su_members(sus))
 #'
 #' # Metrics and CVs work on SUs the same way as on images
 #' metric_cv(sus, c("richness", "density"))
@@ -179,9 +178,7 @@ build_sample_units <- function(x, control = sample_unit_control(),
   ))
 }
 
-# Walks through the image sizes in order, adding each image to the current SU
-# until it reaches `target`. Returns the SU number for each image, with NA for
-# the leftover images at the end that do not reach the target.
+# SU number per image: fill each SU until it reaches `target`. Leftovers NA.
 group_images <- function(image_size, target) {
   su <- integer(length(image_size))
   current <- 1L

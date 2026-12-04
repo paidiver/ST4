@@ -85,8 +85,7 @@ NULL
 #' @name synthetic_ifdo
 NULL
 
-# Builds the synthetic data. Called by data-raw/synthetic_data.R, and by the
-# tests to check the shipped files can be rebuilt exactly.
+# Builds the synthetic data (data-raw/synthetic_data.R; tests rebuild it)
 make_synthetic_data <- function(seed = 2026) {
   withr::with_seed(seed, {
     # Substrata, their habitat, number of images and mean individuals per image
@@ -119,8 +118,7 @@ make_synthetic_data <- function(seed = 2026) {
     # Clumped counts: negative binomial, like real seabed fauna
     counts <- matrix(stats::rnbinom(length(mu), mu = mu, size = 0.5),
                      nrow = n_images)
-    # Real files only list taxa that were seen, so every taxon gets at least
-    # one individual, in an image of its preferred habitat
+    # Every taxon seen at least once, as in real files
     for (j in which(colSums(counts) == 0)) {
       images <- which(image_habitat == preferred[j])
       i <- images[sample.int(length(images), 1)]
@@ -148,9 +146,7 @@ make_synthetic_data <- function(seed = 2026) {
   })
 }
 
-# Writes the two CSVs like utils::write.csv() with row names, as in the real
-# files: a blank-named first column of image ids (counts) or row numbers
-# (metadata)
+# Writes CSVs with a blank-named first column, as write.csv() does
 write_synthetic_data <- function(data, dir) {
   utils::write.csv(data$counts, file.path(dir, "synthetic_counts.csv"))
   utils::write.csv(data$metadata, file.path(dir, "synthetic_metadata.csv"))

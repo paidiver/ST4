@@ -1,15 +1,15 @@
 #' Settings for the number of sample units
 #'
-#' Holds the settings used by [sample_size()] and [sample_size_table()]. Every
-#' setting has a default, so you only need to give the ones you want to
-#' change. This follows the same pattern as [stats::glm.control()].
+#' Holds the settings used by [sample_size_data()]. Every setting has a
+#' default, so you only need to give the ones you want to change. This
+#' follows the same pattern as [stats::glm.control()].
 #'
 #' There are three ways to change a setting, which all give the same result:
 #'
 #' ```
-#' sample_size(20, 40, control = sample_size_control(alpha = 0.1))
-#' sample_size(20, 40, control = list(alpha = 0.1))
-#' sample_size(20, 40, alpha = 0.1)
+#' sample_size_data(x, 40, control = sample_size_control(alpha = 0.1))
+#' sample_size_data(x, 40, control = list(alpha = 0.1))
+#' sample_size_data(x, 40, alpha = 0.1)
 #' ```
 #'
 #' Run `sample_size_control()` on its own to see every setting and its
@@ -73,9 +73,7 @@ new_control <- function(values, changed, class) {
   structure(values, changed = changed, class = c(class, "st4_control"))
 }
 
-# Turns the control argument and any settings given straight to a function
-# into one control object. `control` can be a control object or a plain list.
-# Settings in `dots` win over those in `control`.
+# Merge `control` (object or list) with settings in `...`; `...` wins
 resolve_control <- function(control, dots, make) {
   if (inherits(control, "st4_control")) {
     control <- unclass(control)[attr(control, "changed")]

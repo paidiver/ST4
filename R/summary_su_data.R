@@ -117,8 +117,7 @@ range_stats <- function(v) {
   c(mean = mean(v), min = min(v), max = max(v))
 }
 
-# "mean 7.3 m2, 5.9 to 8.8 m2", with an optional unit. Just the value when
-# min and max are the same
+# "mean 7.3 m2, 5.9 to 8.8 m2", or one value if min == max
 format_range <- function(r, suffix = "") {
   f <- function(v) paste0(format(signif(v, 3)), suffix)
   if (r[["min"]] == r[["max"]]) return(f(r[["min"]]))

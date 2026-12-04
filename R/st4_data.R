@@ -153,8 +153,7 @@ st4_data <- function(counts = NULL, metadata = NULL, single_table = NULL,
     stop("Column `", id, "` not found in the metadata. Give the image id ",
          "column with `id`.", call. = FALSE)
   }
-  # Seabed area is optional: without it, density and SUs by area can't be
-  # worked out
+  # Area optional; without it no density or SUs by area
   if (!area %in% names(metadata)) {
     if (area_given) {
       stop("Column `", area, "` not found in the metadata.", call. = FALSE)
@@ -180,15 +179,14 @@ st4_data <- function(counts = NULL, metadata = NULL, single_table = NULL,
     }
     if (is.null(single_table)) {
       counts <- read_input(counts, "counts")
-      # Row names as ids only if there is no id column: every column numeric
+      # No id column (all numeric): row names are the ids
       if (!id_given && all(vapply(counts, is.numeric, logical(1)))) {
         counts <- row_name_ids(counts, id, quiet = TRUE)
       }
     }
   }
 
-  # Image ids: the `id` column of the counts, or else the first column (which
-  # may have a blank name, as from write.csv())
+  # Ids: the `id` column, else the first (may be blank-named)
   id_pos <- if (id %in% names(counts)) match(id, names(counts)) else 1
   count_ids <- as.character(counts[[id_pos]])
   counts <- drop_blank_columns(counts[-id_pos])
@@ -225,10 +223,8 @@ st4_data <- function(counts = NULL, metadata = NULL, single_table = NULL,
 
 # ---- The st4_data class ------------------------------------------------------
 
-# Makes an st4_data object: the metadata columns, then one column per taxon.
-# `settings` holds the id and area column names, the unit ("images" or
-# "composite SUs"), the data citation, and anything added later (stratum,
-# how SUs were built). The taxon names are added to it here.
+# st4_data: metadata columns, then one column per taxon. Settings live in
+# attr(x, "st4"): id, area, unit, data_citation, taxa, strata, SU build.
 new_st4_data <- function(meta, comm, settings) {
   counts <- as.data.frame(comm, stringsAsFactors = FALSE, optional = TRUE)
   names(counts) <- colnames(comm)
@@ -241,8 +237,7 @@ new_st4_data <- function(meta, comm, settings) {
 
 st4_settings <- function(x) attr(x, "st4")
 
-# The counts as a matrix, one row per image or SU and one column per taxon,
-# with the ids as row names: the community matrix that vegan uses
+# Counts as vegan's community matrix (ids as row names)
 st4_comm <- function(x) {
   s <- st4_settings(x)
   comm <- as.matrix(as.data.frame(x)[s$taxa])
@@ -280,8 +275,7 @@ as.data.frame.st4_data <- function(x, ...) {
   x
 }
 
-# Subsets stay st4_data while they keep the id, area and every taxon column,
-# and become plain data frames otherwise
+# Subsets stay st4_data only if id, area and all taxa columns remain
 #' @export
 `[.st4_data` <- function(x, ...) {
   s <- st4_settings(x)
@@ -304,31 +298,6 @@ as.data.frame.st4_data <- function(x, ...) {
   out
 }
 
-#' Images in each composite sample unit
-#'
-#' @param x Composite sample units from [build_sample_units()].
-#'
-#' @return A data frame with one row per image used: the SU id (`SU`) and the
-#'   image id.
-#'
-#' @examples
-#' x <- st4_data(
-#'   system.file("extdata", "synthetic_counts.csv", package = "ST4"),
-#'   system.file("extdata", "synthetic_metadata.csv", package = "ST4")
-#' )
-#' sand <- get_stratum(define_strata(x, "Substratum"), "sand")
-#' sus <- build_sample_units(sand, seed = 1)
-#' head(su_members(sus))
-#' @export
-su_members <- function(x) {
-  check_st4_data(x)
-  if (!is_composite(x)) {
-    stop("`x` holds single images, not composite SUs. Use ",
-         "build_sample_units() first.", call. = FALSE)
-  }
-  st4_settings(x)$members
-}
-
 # Stops unless `x` is a whole st4_data object
 check_st4_data <- function(x) {
   if (!inherits(x, "st4_data") || is.null(st4_settings(x))) {
@@ -343,8 +312,7 @@ check_st4_data <- function(x) {
   invisible(x)
 }
 
-# Stops unless `x` holds single images. build_sample_units() and su_curve()
-# pool images, so they cannot take composite SUs.
+# Stops on composite SUs: these functions pool single images
 check_su_images <- function(x) {
   check_st4_data(x)
   if (is_composite(x)) {
@@ -396,7 +364,7 @@ print.st4_data <- function(x, ...) {
   invisible(x)
 }
 
-# One-line descriptions of the data, for labelling printouts and plots
+# One-line descriptions of the data, for labelling printouts
 describe_stratum <- function(x) {
   s <- st4_settings(x)
   if (inherits(x, "st4_strata")) {
@@ -448,8 +416,7 @@ read_input <- function(x, name) {
   )
 }
 
-# Row names as the image id column, when there is no id column and the row
-# names are real names (as in vegan's data), not 1, 2, 3 made by R
+# Real row names (as in vegan's data, not 1, 2, 3) become the id column
 row_name_ids <- function(x, id, quiet = FALSE) {
   if (id %in% names(x) || .row_names_info(x) < 0) return(x)
   if (!quiet) message("Using the row names as image ids (`", id, "`).")

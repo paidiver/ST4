@@ -20,8 +20,7 @@ Settings that don't apply to \code{x} are left out.
 Gets every setting behind a result in one place, like \code{\link[stats:getCall]{stats::getCall()}}
 does for a model. Works on the data from \code{\link[=st4_data]{st4_data()}},
 \code{\link[=get_stratum]{get_stratum()}} and \code{\link[=build_sample_units]{build_sample_units()}}, and on the results of
-\code{\link[=su_metrics]{su_metrics()}}, \code{\link[=metric_cv]{metric_cv()}}, \code{\link[=sample_size_table]{sample_size_table()}}, \code{\link[=sample_size_data]{sample_size_data()}}
-and \code{\link[=su_curve]{su_curve()}}.
+\code{\link[=metric_cv]{metric_cv()}}, \code{\link[=sample_size_data]{sample_size_data()}} and \code{\link[=su_curve]{su_curve()}}.
 }
 \details{
 Results made from data also carry the settings of that data. For example

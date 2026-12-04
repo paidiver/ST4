@@ -1,177 +1,17 @@
-#' Number of sample units required
+#' Number of sample units required, from survey data
 #'
-#' Smallest number of sample units (SUs) per stratum needed to detect a given
-#' difference between strata, from the coefficient of variation of a metric.
-#' Uses Equation 1 of Durden et al. (2016), from Sokal & Rohlf (1995):
+#' Works out the coefficient of variation (CV) of each metric from pilot or
+#' survey data with [metric_cv()], then the number of sample units (SUs)
+#' needed per stratum for each metric. Uses Equation 1 of Durden et al.
+#' (2016), from Sokal & Rohlf (1995):
 #'
 #' \deqn{n \ge 2 \left(\frac{CV}{\delta}\right)^2 \left(t_{\alpha[v]} + t_{2(1-P)[v]}\right)^2}
 #'
 #' where \eqn{v = a(n - 1)} degrees of freedom, \eqn{a} is the number of
-#' strata, \eqn{\alpha} is the significance level and \eqn{P} is the power of
-#' the test. Both t values are two-tailed: \eqn{t_{\alpha[v]}} is
-#' `qt(1 - alpha / 2, v)` and \eqn{t_{2(1-P)[v]}} is `qt(power, v)`.
-#'
-#' n counts SUs of whichever kind the CV came from: single images, or
-#' composite SUs from [build_sample_units()]. See [ST4-package] for the terms.
-#'
-#' n appears on both sides (through \eqn{v}), so it is found by stepping n up
-#' from `min_n` (3 by default) until the inequality holds. When the power is
-#' 0.5 or more, the search starts from the same formula with normal (z)
-#' values in place of t values. Those t values are always larger than the z
-#' values, so no smaller n can work and the result is the same as starting
-#' from `min_n`, only faster.
-#'
-#' @param cv Coefficient of variation of the metric, in %. At least 0.1.
-#'   50 by default, for when there is no data yet.
-#' @param delta Smallest true difference to detect, in % of the mean. At
-#'   least 0.1. It can be over 100, for differences larger than the mean.
-#'   There is no default.
-#' @param control Settings from [sample_size_control()]: the significance
-#'   level \eqn{\alpha}, the power \eqn{P}, the number of strata \eqn{a} and
-#'   the smallest and largest n. Can also be a list, such as `list(alpha = 0.1)`.
-#'   Durden et al. (2016) use P for both power and significance in the text;
-#'   here they are separate.
-#' @param ... Settings to change, given straight to the function, such as
-#'   `alpha = 0.1`. These override any in `control`.
-#'
-#' @return Integer vector of SUs required per stratum, one per pair of `cv`
-#'   and `delta` (recycled to the same length). There is no upper limit by
-#'   default. If `max_n` is set (see [sample_size_control()]), `NA` where more
-#'   than `max_n` are needed.
-#'
-#' @references
-#' Durden, J.M., Schoening, T., Althaus, F., et al. (2016). Perspectives in
-#' visual imaging for marine biology and ecology: from acquisition to
-#' understanding. *Oceanography and Marine Biology: An Annual Review*, 54,
-#' 1-72. Equation 1 and Table 1.
-#'
-#' Sokal, R.R. & Rohlf, F.J. (1995). *Biometry: The Principles and Practice of
-#' Statistics in Biological Research*, 3rd edn. New York: W.H. Freeman.
-#'
-#' @examples
-#' # Detect a 40% difference between 2 strata when the CV is 20%
-#' sample_size(cv = 20, delta = 40)
-#'
-#' # One CV with many differences
-#' sample_size(cv = 30, delta = c(20, 40, 80))
-#'
-#' # Change a setting. These three lines give the same result.
-#' sample_size(20, 40, control = sample_size_control(alpha = 0.1))
-#' sample_size(20, 40, control = list(alpha = 0.1))
-#' sample_size(20, 40, alpha = 0.1)
-#' @export
-sample_size <- function(cv = 50, delta, control = sample_size_control(),
-                        ...) {
-  if (missing(delta)) {
-    stop("`delta` is needed: the smallest difference to detect, in % of the ",
-         "mean. There is no default.", call. = FALSE)
-  }
-  check_at_least(cv, "cv", 0.1)
-  check_at_least(delta, "delta", 0.1)
-  ctl <- resolve_control(control, list(...), sample_size_control)
-  n_required(cv, delta, ctl)
-}
-
-# Eqn 1 without the input checks, for sample_size() and sample_size_data().
-# CVs from survey data can be below 0.1%.
-n_required <- function(cv, delta, ctl) {
-  # Lower bound for n: Eqn 1 with z values. Above the median (probability 0.5)
-  # t values are larger than z values, so for power >= 0.5 no smaller n can
-  # work. Below that the bound does not hold, so start from min_n.
-  z <- stats::qnorm(1 - ctl$alpha / 2) + stats::qnorm(ctl$power)
-
-  one <- function(cv, delta) {
-    n <- if (ctl$power >= 0.5) {
-      max(ctl$min_n, floor(2 * (cv / delta)^2 * z^2))
-    } else {
-      ctl$min_n
-    }
-    repeat {
-      if (n > ctl$max_n) return(NA_integer_)
-      v <- ctl$n_strata * (n - 1)
-      t_alpha <- stats::qt(1 - ctl$alpha / 2, v) # two-tailed at alpha
-      t_power <- stats::qt(ctl$power, v) # t_2(1-P)[v] is two-tailed at 2(1 - P)
-      rhs <- 2 * (cv / delta)^2 * (t_alpha + t_power)^2
-      if (n >= rhs) return(as.integer(n))
-      n <- n + 1
-    }
-  }
-
-  unname(mapply(one, cv, delta))
-}
-
-#' Table of sample units required
-#'
-#' Runs [sample_size()] for every combination of `cv` and `delta`. The
-#' default `cv` and `delta` are the values used in Table 1 of Durden et al.
-#' (2016). That table used a power of 0.9 and allowed 2 sample units, so
-#' `sample_size_table(power = 0.9, min_n = 2)` recreates it.
-#'
-#' @inheritParams sample_size
-#' @param cv Coefficients of variation, in %. These become the table rows.
-#' @param delta Smallest true differences to detect, in % of the mean. These
-#'   become the table columns.
-#'
-#' @return A `sample_size_table` object. This is an integer matrix with one row
-#'   per `cv` and one column per `delta`, holding the SUs required per stratum.
-#'   Cells are `NA` only where `max_n` is set and more than that are needed. The settings used are
-#'   kept in `attr(x, "settings")` as a [sample_size_control()] object. Use
-#'   `plot()` to draw it as a heatmap.
-#'
-#' @references
-#' Durden, J.M., Schoening, T., Althaus, F., et al. (2016). Perspectives in
-#' visual imaging for marine biology and ecology: from acquisition to
-#' understanding. *Oceanography and Marine Biology: An Annual Review*, 54,
-#' 1-72. Table 1.
-#'
-#' @seealso [sample_size()] for single values, [plot.sample_size_table()].
-#'
-#' @examples
-#' # Recreate Durden et al. (2016) Table 1
-#' tab <- sample_size_table(power = 0.9, min_n = 2)
-#' tab
-#' plot(tab, max_shown = 10)
-#'
-#' # A smaller table with 3 strata
-#' sample_size_table(cv = c(10, 20, 30), delta = c(20, 40), n_strata = 3)
-#' @export
-sample_size_table <- function(cv = seq(5, 50, 5),
-                              delta = c(10, 14, 20, 28, 40, 56, 79, 112, 158, 224),
-                              control = sample_size_control(), ...) {
-  ctl <- resolve_control(control, list(...), sample_size_control)
-  grid <- expand.grid(cv = cv, delta = delta)
-  n <- sample_size(grid$cv, grid$delta, control = ctl)
-
-  structure(
-    matrix(n, nrow = length(cv), dimnames = list(cv = cv, delta = delta)),
-    settings = ctl,
-    class = "sample_size_table"
-  )
-}
-
-#' @export
-print.sample_size_table <- function(x, ...) {
-  s <- attr(x, "settings")
-  cat("Sample units required per stratum\n")
-  cat("From Durden et al. (2016) Eqn 1 for set CVs, not from survey data\n")
-  cat(s$n_strata, " strata compared, alpha ", s$alpha, ", power ", s$power,
-      "\n", sep = "")
-  cat("Each cell is the number of SUs needed for that CV and delta.\n\n")
-
-  m <- unclass(x)
-  attr(m, "settings") <- NULL
-  out <- ifelse(is.na(m), paste0(">", s$max_n), m) # keeps the dimnames
-  dimnames(out) <- list("CV" = paste0(rownames(m), "%"),
-                        "delta" = paste0(colnames(m), "%"))
-  print(out, quote = FALSE, right = TRUE)
-  invisible(x)
-}
-
-#' Number of sample units required, from survey data
-#'
-#' Works out the coefficient of variation (CV) of each metric from pilot or
-#' survey data with [metric_cv()], then the number of sample units needed per
-#' stratum for each metric with [sample_size()].
+#' strata, \eqn{\alpha} is the significance level and \eqn{P} is the power.
+#' Both t values are two-tailed: `qt(1 - alpha / 2, v)` and `qt(power, v)`.
+#' n is on both sides (through \eqn{v}), so it is found by stepping n up
+#' until the inequality holds.
 #'
 #' Different metrics vary by different amounts, so they need different
 #' numbers of sample units. The survey should be designed for the metric
@@ -184,8 +24,9 @@ print.sample_size_table <- function(x, ...) {
 #' [define_strata()]. Set `n_strata` to use a different number. If fewer
 #' than 2 strata are defined, the `n_strata` setting (2 by default) is used.
 #'
-#' @inheritParams sample_size
-#' @inheritParams su_metrics
+#' @inheritParams metric_cv
+#' @param control Settings from [sample_size_control()], or a list of them,
+#'   such as `list(alpha = 0.1)`.
 #' @param delta Smallest true differences to detect, in % of the mean. One
 #'   column of results is given for each.
 #' @param ... Settings to change, given straight to the function, such as
@@ -196,6 +37,15 @@ print.sample_size_table <- function(x, ...) {
 #'   sample units required per stratum. `NA` where the CV could not be
 #'   calculated, or where `max_n` is set and more than that are needed. The settings used are kept in
 #'   `attr(x, "settings")` and the deltas in `attr(x, "delta")`.
+#'
+#' @references
+#' Durden, J.M., Schoening, T., Althaus, F., et al. (2016). Perspectives in
+#' visual imaging for marine biology and ecology: from acquisition to
+#' understanding. *Oceanography and Marine Biology: An Annual Review*, 54,
+#' 1-72. Equation 1.
+#'
+#' Sokal, R.R. & Rohlf, F.J. (1995). *Biometry: The Principles and Practice of
+#' Statistics in Biological Research*, 3rd edn. New York: W.H. Freeman.
 #'
 #' @examples
 #' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
@@ -267,7 +117,7 @@ print.sample_size_data <- function(x, ...) {
   print(df, row.names = FALSE, na.print = "NA")
   left_out_note(x)
 
-  # Worst case: the metric with the highest CV needs the most sample units
+  # Worst case: highest CV needs the most SUs
   if (any(!is.na(x$cv))) {
     worst <- which.max(x$cv)
     several <- length(unique(x$stratum)) > 1
@@ -277,4 +127,29 @@ print.sample_size_data <- function(x, ...) {
         if (several) "metric and stratum" else "metric", ".\n", sep = "")
   }
   invisible(x)
+}
+
+# Equation 1: smallest n per stratum for each pair of cv and delta.
+n_required <- function(cv, delta, ctl) {
+  # Start at the z-value n: for power >= 0.5, t > z so no smaller n works
+  z <- stats::qnorm(1 - ctl$alpha / 2) + stats::qnorm(ctl$power)
+
+  one <- function(cv, delta) {
+    n <- if (ctl$power >= 0.5) {
+      max(ctl$min_n, floor(2 * (cv / delta)^2 * z^2))
+    } else {
+      ctl$min_n
+    }
+    repeat {
+      if (n > ctl$max_n) return(NA_integer_)
+      v <- ctl$n_strata * (n - 1)
+      t_alpha <- stats::qt(1 - ctl$alpha / 2, v) # two-tailed at alpha
+      t_power <- stats::qt(ctl$power, v) # t_2(1-P)[v], two-tailed
+      rhs <- 2 * (cv / delta)^2 * (t_alpha + t_power)^2
+      if (n >= rhs) return(as.integer(n))
+      n <- n + 1
+    }
+  }
+
+  unname(mapply(one, cv, delta))
 }

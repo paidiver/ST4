@@ -210,7 +210,7 @@ test_that("works as a data frame, and subsets keep the ST4 settings", {
   expect_null(attr(as.data.frame(x), "st4"))
   # A single column is just a vector
   expect_equal(x[["asterias"]], c(2, 0, 1))
-  expect_error(su_metrics(as.data.frame(x)), "ST4 data from st4_data")
+  expect_error(per_unit(as.data.frame(x)), "ST4 data from st4_data")
 })
 
 # ---- iFDO / BODC files -------------------------------------------------------
@@ -308,8 +308,8 @@ test_that("without areas, metrics work but density and SUs by area don't", {
   x <- suppressMessages(st4_data(counts_df(), meta))
   expect_false(has_area(x))
   expect_output(print(x), "7 individuals\n")
-  expect_equal(su_metrics(x, "abundance")$abundance, c(2, 3, 2))
-  expect_error(su_metrics(x, "density"), "Density needs a seabed area")
+  expect_equal(per_unit(x, "abundance")$abundance, c(2, 3, 2))
+  expect_error(per_unit(x, "density"), "Density needs a seabed area")
   expect_error(build_sample_units(x, type = "area", size = 10),
                "SUs by area need a seabed area")
   sus <- suppressWarnings(build_sample_units(x, type = "images", size = 1,

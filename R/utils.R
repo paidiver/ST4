@@ -34,17 +34,14 @@ check_text <- function(x, name) {
   }
 }
 
-# Picking columns from a result (e.g. curves[, c("images", "median")]) keeps
-# its class but drops its attributes. Print methods check for what they need
-# with is_whole_result(), and print a plain data frame with print_plain() if
-# anything is missing.
+# Column subsets keep the class but lose attributes; print methods fall back
+# to print_plain() then.
 is_whole_result <- function(x, attrs, cols) {
   all(vapply(attrs, function(a) !is.null(attr(x, a)), logical(1))) &&
     all(cols %in% names(x))
 }
 
-# A result as a plain data frame for printing: the strata columns are left
-# out (the stratum name stays), and so is the stratum when there is only one
+# Result for printing: drop strata columns, and `stratum` if only one
 result_table <- function(x) {
   df <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
   attr(df, "strata_columns") <- NULL
