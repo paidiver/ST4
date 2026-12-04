@@ -73,6 +73,10 @@ Example data: `?synthetic_data`, `?synthetic_ifdo` and `?bodc_data`.
 
 ## Use
 
+Proposed user flow (a working assumption, not yet agreed):
+
+![ST4 proposed user flow](man/figures/flowchart.svg)
+
 ```r
 strata_options(survey)                       # columns and values to pick from
 x <- define_strata(survey, "Substratum")     # one stratum per substratum
