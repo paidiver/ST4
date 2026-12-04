@@ -50,6 +50,7 @@ settings are not confirmed yet (#42).
 
 * `su_curve()`: how each metric settles as images are pooled, over many
   random orders, with or without replacement.
+  `keep_runs = TRUE` keeps every random order, read with `su_runs()`.
 * `build_sample_units()`: composite SUs of a set seabed area, number of
   individuals or number of images, built at random within one stratum.
 

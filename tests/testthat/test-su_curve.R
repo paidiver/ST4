@@ -182,3 +182,35 @@ test_that("print shows the settings and a few rows per metric", {
   expect_output(print(out), "Median and middle 95% shown")
   expect_output(print(out), "density")
 })
+
+test_that("keep_runs keeps every random order, and the curve summarises them", {
+  out <- suppressWarnings(
+    su_curve(curve_data(), c("richness", "abundance"), times = 20,
+             replace = FALSE, seed = 1, keep_runs = TRUE)
+  )
+  runs <- su_runs(out)
+  # 20 orders x 6 steps x 2 metrics = 240 rows
+  expect_equal(nrow(runs), 20 * 6 * 2)
+  # Each order lists its steps in order: 1, 2, ..., 6 images
+  expect_equal(runs$images[1:6], 1:6)
+  expect_equal(runs$run[1:7], c(rep(1, 6), 2))
+  # Without replacement every order ends with all 6 images:
+  # abundance a 10 + b 6 + c 1 = 17, area 5 + 6 + 5 + 7 + 5 + 6 = 34
+  last <- runs[runs$images == 6 & runs$metric == "abundance", ]
+  expect_true(all(last$value == 17))
+  expect_true(all(last$area == 34))
+  # The curve's median is the median of the runs at each step
+  for (step in 1:6) {
+    v <- runs$value[runs$metric == "richness" & runs$images == step]
+    expect_equal(out$median[out$metric == "richness" & out$images == step],
+                 stats::median(v))
+  }
+  expect_output(print(out), "su_runs\\(x\\)")
+})
+
+test_that("su_runs stops when the runs weren't kept", {
+  out <- su_curve(curve_data(), "richness", times = 5, seed = 1)
+  expect_error(su_runs(out), "keep_runs = TRUE")
+  expect_error(su_runs(data.frame()), "su_curve")
+  expect_error(su_curve(curve_data(), keep_runs = "yes"), "TRUE or FALSE")
+})

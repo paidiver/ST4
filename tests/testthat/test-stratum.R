@@ -351,3 +351,16 @@ test_that("strata_table needs strata", {
   x <- get_stratum(define_strata(strata_data(), "Observer"), "O1")
   expect_equal(strata_table(x)$stratum, c("O1", "O2"))
 })
+
+test_that("keep_runs works across strata and leaves the curves unchanged", {
+  x <- define_strata(strata_data(), "Observer")
+  a <- su_curve(x, "richness", times = 5, seed = 1)
+  b <- su_curve(x, "richness", times = 5, seed = 1, keep_runs = TRUE)
+  expect_equal(as.data.frame(a), as.data.frame(b)[names(a)],
+               ignore_attr = TRUE)
+  # O1 and O2 have 3 images each: 2 strata x 5 orders x 3 steps = 30 rows
+  runs <- su_runs(b)
+  expect_equal(nrow(runs), 30)
+  expect_equal(unique(runs$stratum), c("O1", "O2"))
+  expect_true("Observer" %in% names(runs))
+})
