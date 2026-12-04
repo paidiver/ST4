@@ -393,17 +393,21 @@ as_metric_list <- function(metrics) {
 #' metric_cv(x, c("richness", "density", "shannon"))
 #' @export
 metric_cv <- function(x, metrics = "richness", ...) {
-  check_one_stratum(x, "metric_cv")
-  values <- su_metrics(x, metrics, ...)[-1]
-
-  rows <- lapply(names(values), function(name) {
-    v <- values[[name]]
-    s <- cv_stats(v[is.finite(v)])
-    data.frame(metric = name, n_units = s$n, mean = s$mean, sd = s$sd,
-               cv = s$cv)
-  })
-  structure(do.call(rbind, rows), data = describe_data(x),
-            n_total = nrow(st4_comm(x)),
+  parts <- split_strata(x)
+  rows <- with_unique_warnings(lapply(names(parts), function(stratum) {
+    values <- su_metrics(parts[[stratum]], metrics, ...)[-1]
+    do.call(rbind, lapply(names(values), function(name) {
+      v <- values[[name]]
+      s <- cv_stats(v[is.finite(v)])
+      data.frame(stratum = stratum, metric = name, n_units = s$n,
+                 mean = s$mean, sd = s$sd, cv = s$cv)
+    }))
+  }))
+  out <- do.call(rbind, rows)
+  out <- cbind(stratum_columns(x, out$stratum), out[-1])
+  structure(out, data = describe_data(x),
+            strata_columns = strata_column_names(x),
+            n_total = vapply(parts, function(p) nrow(st4_comm(p)), integer(1)),
             data_citation = st4_settings(x)$data_citation,
             data_settings = data_settings(x),
             class = c("metric_cv", "data.frame"))
@@ -417,7 +421,7 @@ print.metric_cv <- function(x, ...) {
   cat("Variation of each metric\n")
   cat("Data: ", attr(x, "data"), "\n", sep = "")
   cat("Data citation: ", attr(x, "data_citation"), "\n\n", sep = "")
-  df <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
+  df <- result_table(x)
   attr(df, "data") <- NULL
   attr(df, "data_citation") <- NULL
   attr(df, "n_total") <- NULL
@@ -432,7 +436,11 @@ print.metric_cv <- function(x, ...) {
 
 # Says when some units were left out of a metric's CV
 left_out_note <- function(x) {
-  if (any(x$n_units < attr(x, "n_total"))) {
+  n_total <- attr(x, "n_total")
+  if (!is.null(names(n_total)) && "stratum" %in% names(x)) {
+    n_total <- n_total[x$stratum]
+  }
+  if (any(x$n_units < n_total)) {
     cat("Units where a metric is NA, NaN or Inf are left out for that",
         "metric (see n_units).\n")
   }

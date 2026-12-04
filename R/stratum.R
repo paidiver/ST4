@@ -187,6 +187,54 @@ get_stratum <- function(x, stratum) {
   set_st4_settings(out, stratum = stratum)
 }
 
+# The data of each stratum, as a named list: one entry per stratum for
+# st4_strata data, otherwise one entry for the data as it is
+split_strata <- function(x) {
+  if (!inherits(x, "st4_strata")) {
+    return(stats::setNames(list(x), st4_settings(x)$stratum %||% "all"))
+  }
+  strata <- st4_settings(x)$strata
+  lapply(stats::setNames(seq_along(strata), names(strata)),
+         function(i) get_stratum(x, i))
+}
+
+# Columns to put in front of a result with one row per `stratum`: the
+# stratum name and, for st4_strata data, one column per strata column
+stratum_columns <- function(x, stratum) {
+  if (!inherits(x, "st4_strata")) return(data.frame(stratum = stratum))
+  tab <- strata_table(x)
+  tab$images <- NULL
+  out <- tab[match(stratum, tab$stratum), , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
+# Names of the strata columns in a result, for printing
+strata_column_names <- function(x) {
+  if (!inherits(x, "st4_strata")) return(character())
+  unique(unlist(lapply(st4_settings(x)$strata, names)))
+}
+
+# Runs `expr`, holding back its warnings, and gives each different warning
+# once at the end. Used when the same code runs on every stratum.
+with_unique_warnings <- function(expr) {
+  held <- character()
+  out <- withCallingHandlers(expr, warning = function(w) {
+    held <<- c(held, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  for (w in unique(held)) warning(w, call. = FALSE)
+  out
+}
+
+# Plots draw one stratum for now
+check_one_stratum_result <- function(x) {
+  if ("stratum" %in% names(x) && length(unique(x$stratum)) > 1) {
+    stop("Plots of several strata are not ready yet. Take one stratum out ",
+         "with get_stratum() and plot its results.", call. = FALSE)
+  }
+}
+
 # Functions that work on one stratum at a time stop when given several
 check_one_stratum <- function(x, fn) {
   if (inherits(x, "st4_strata")) {

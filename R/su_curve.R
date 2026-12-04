@@ -123,25 +123,25 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 su_curve <- function(x, metrics = "richness", control = su_curve_control(),
                      seed = NULL, ...) {
   check_su_images(x)
-  check_one_stratum(x, "su_curve")
   control <- resolve_control(control, list(...), su_curve_control)
   metrics <- as_metric_list(metrics)
-  n <- nrow(x)
+  parts <- split_strata(x)
+  several <- length(parts) > 1
 
-  # Fill in the number of images and the steps from the data
-  max_images <- control$max_images
-  if (is.null(max_images)) {
-    max_images <- if (is.null(control$steps)) n else max(control$steps)
+  # Images and steps for each stratum
+  plans <- lapply(parts, function(p) curve_steps(nrow(p), control, several))
+  capped <- names(parts)[vapply(plans, `[[`, logical(1), "capped")]
+  if (length(capped) > 0) {
+    message("Without replacement a curve stops at the images in its ",
+            "stratum. Fewer images than `max_images` or `steps` in: ",
+            show_some(capped, n = 10))
   }
-  if (!control$replace && max_images > n) {
-    stop("Without replacement the curve cannot go past the ", n, " images ",
-         "in the data. Lower `max_images` or `steps`.", call. = FALSE)
+  if (!several) {
+    control$max_images <- plans[[1]]$max_images
+    control$steps <- plans[[1]]$steps
   }
-  steps <- if (is.null(control$steps)) seq_len(max_images) else control$steps
-  control$max_images <- max_images
-  control$steps <- steps
 
-  if (is.null(st4_settings(x)$stratum)) {
+  if (!several && is.null(st4_settings(x)$stratum)) {
     warning("No stratum selected, so the curves may mix strata. Use ",
             "define_strata() and get_stratum() first.", call. = FALSE)
   }
@@ -151,39 +151,57 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
             call. = FALSE)
   }
 
-  draw <- function() draw_curves(x, metrics, control$times, steps,
-                                 max_images, control$replace)
+  # One seed covers every stratum
+  draw <- function() {
+    lapply(names(parts), function(name) {
+      draw_curves(parts[[name]], metrics, control$times, plans[[name]]$steps,
+                  plans[[name]]$max_images, control$replace)
+    })
+  }
   runs <- if (is.null(seed)) draw() else withr::with_seed(seed, draw())
+  names(runs) <- names(parts)
 
-  if (runs$n_empty > 0 && any(is_diversity_metric(unlist(metrics)))) {
-    warning("In ", runs$n_empty, " of ", control$times * length(steps),
-            " steps the images drawn so far had no individuals. Diversity ",
-            "indices there are as vegan gives them (Shannon 0, Simpson 1, ",
-            "inverse Simpson Inf).", call. = FALSE)
+  n_empty <- vapply(runs, `[[`, numeric(1), "n_empty")
+  if (sum(n_empty) > 0 && any(is_diversity_metric(unlist(metrics)))) {
+    n_steps <- sum(vapply(plans, function(p) length(p$steps), integer(1)))
+    warning("In ", sum(n_empty), " of ", control$times * n_steps,
+            " steps the images drawn so far had no individuals",
+            if (several) paste0(" (strata: ",
+                                show_some(names(runs)[n_empty > 0], n = 10),
+                                ")"),
+            ". Diversity indices there are as vegan gives them (Shannon 0, ",
+            "Simpson 1, inverse Simpson Inf).", call. = FALSE)
   }
 
   probs <- c((1 - control$band) / 2, 1 - (1 - control$band) / 2)
-  rows <- lapply(names(metrics), function(name) {
-    v <- runs$values[, , name, drop = TRUE]
-    v <- matrix(v, nrow = control$times)
-    band <- apply(v, 2, stats::quantile, probs = probs, na.rm = TRUE,
-                  names = FALSE)
-    data.frame(
-      images = steps,
-      area = apply(runs$area, 2, stats::median),
-      individuals = apply(runs$individuals, 2, stats::median),
-      metric = name,
-      median = apply(v, 2, stats::median, na.rm = TRUE),
-      lower = band[1, ],
-      upper = band[2, ],
-      mean = colMeans(v, na.rm = TRUE),
-      sd = apply(v, 2, stats::sd, na.rm = TRUE)
-    )
+  rows <- lapply(names(runs), function(stratum) {
+    run <- runs[[stratum]]
+    do.call(rbind, lapply(names(metrics), function(name) {
+      v <- run$values[, , name, drop = TRUE]
+      v <- matrix(v, nrow = control$times)
+      band <- apply(v, 2, stats::quantile, probs = probs, na.rm = TRUE,
+                    names = FALSE)
+      data.frame(
+        stratum = stratum,
+        images = plans[[stratum]]$steps,
+        area = apply(run$area, 2, stats::median),
+        individuals = apply(run$individuals, 2, stats::median),
+        metric = name,
+        median = apply(v, 2, stats::median, na.rm = TRUE),
+        lower = band[1, ],
+        upper = band[2, ],
+        mean = colMeans(v, na.rm = TRUE),
+        sd = apply(v, 2, stats::sd, na.rm = TRUE)
+      )
+    }))
   })
+  out <- do.call(rbind, rows)
+  out <- cbind(stratum_columns(x, out$stratum), out[-1])
 
-  structure(do.call(rbind, rows), settings = control,
+  structure(out, settings = control,
             data = describe_data(x), stratum = describe_stratum(x),
-            n_images = n,
+            strata_columns = strata_column_names(x),
+            n_images = vapply(parts, nrow, integer(1)),
             data_citation = st4_settings(x)$data_citation,
             data_settings = data_settings(x), seed = seed,
             class = c("su_curve", "data.frame"))
@@ -193,6 +211,25 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
 # of the counts down the images, keeps the rows at `steps` and works out every
 # metric on those rows in one go. Returns arrays of
 # orders x steps (x metrics).
+# The largest number of images and the steps for a curve on `n` images.
+# Without replacement a curve can't go past `n`: an error for one stratum,
+# and capped at `n` when there are several.
+curve_steps <- function(n, control, several) {
+  max_images <- control$max_images
+  if (is.null(max_images)) {
+    max_images <- if (is.null(control$steps)) n else max(control$steps)
+  }
+  capped <- !control$replace && max_images > n
+  if (capped && !several) {
+    stop("Without replacement the curve cannot go past the ", n, " images ",
+         "in the data. Lower `max_images` or `steps`.", call. = FALSE)
+  }
+  if (capped) max_images <- n
+  steps <- if (is.null(control$steps)) seq_len(max_images) else control$steps
+  steps <- steps[steps <= max_images]
+  list(steps = steps, max_images = max_images, capped = capped)
+}
+
 draw_curves <- function(x, metrics, times, steps, max_images, replace) {
   comm <- st4_comm(x)
   n <- nrow(comm)
@@ -237,18 +274,27 @@ print.su_curve <- function(x, ...) {
       if (s$replace) "with" else "without", " replacement. ",
       "Median and middle ", 100 * s$band, "% shown.\n", sep = "")
 
-  # About 10 rows per metric, spread along the curve
-  steps <- unique(x$images)
-  shown <- steps[unique(round(seq(1, length(steps), length.out = 10)))]
-  for (name in unique(x$metric)) {
-    df <- as.data.frame(unclass(x[x$metric == name & x$images %in% shown, ]))
-    df <- df[c("images", "area", "individuals", "median", "lower", "upper")]
-    df[-1] <- lapply(df[-1], signif, 4)
-    attr(df, "settings") <- attr(df, "data") <- NULL
-    attr(df, "data_citation") <- attr(df, "stratum") <- NULL
-    attr(df, "n_images") <- attr(df, "data_settings") <- attr(df, "seed") <- NULL
-    cat("\n", name, "\n", sep = "")
-    print(df, row.names = FALSE)
+  # About 10 rows per metric (5 when there are several strata), spread
+  # along each curve
+  df_all <- as.data.frame(unclass(x))
+  strata <- unique(df_all$stratum)
+  several <- length(strata) > 1
+  n_rows <- if (several) 5 else 10
+  for (stratum in strata) {
+    for (name in unique(df_all$metric)) {
+      df <- df_all[df_all$stratum == stratum & df_all$metric == name, ]
+      steps <- df$images
+      shown <- steps[unique(round(seq(1, length(steps), length.out = n_rows)))]
+      df <- df[df$images %in% shown,
+               c("images", "area", "individuals", "median", "lower", "upper")]
+      df[-1] <- lapply(df[-1], signif, 4)
+      cat("\n", if (several) paste0(stratum, ": "), name, "\n", sep = "")
+      print(df, row.names = FALSE)
+    }
+  }
+  if (several) {
+    cat("\nA few steps shown per curve. See them all with",
+        "View(as.data.frame(x)).\n")
   }
   invisible(x)
 }
@@ -291,6 +337,7 @@ print.su_curve <- function(x, ...) {
 plot.su_curve <- function(x, metrics = NULL,
                           x_axis = c("area", "individuals"),
                           main = "Sample unit size curves", ...) {
+  check_one_stratum_result(x)
   s <- attr(x, "settings")
   sizes <- c("area", "individuals", "images")
   if (!is.character(x_axis) || !length(x_axis) %in% 1:2 ||

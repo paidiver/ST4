@@ -24,6 +24,9 @@ settings are not confirmed yet (#42).
   OR within one). The result is `st4_strata` data: the same data frame,
   carrying the strata, printed with a table of them (`strata_table()`).
   `get_stratum()` takes out the images of one stratum.
+* `su_curve()`, `metric_cv()` and `sample_size_data()` run on every stratum
+  of `st4_strata` data, giving one long table with a `stratum` column and
+  one column per strata column. One seed covers every stratum.
 * `summary()` of the data: empty images, individuals and area per image, rare
   and common taxa.
 * `assign_observers()` shares images out between observers for annotation,

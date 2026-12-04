@@ -227,6 +227,7 @@ sample_size_data <- function(x, delta, metrics = "richness",
             n_strata_from_data = from_data, data = attr(out, "data"),
             data_citation = attr(out, "data_citation"),
             n_total = attr(out, "n_total"),
+            strata_columns = attr(out, "strata_columns"),
             data_settings = attr(out, "data_settings"),
             class = c("sample_size_data", "data.frame"))
 }
@@ -246,13 +247,14 @@ print.sample_size_data <- function(x, ...) {
       if (isTRUE(attr(x, "n_strata_from_data"))) " (strata defined)",
       ", alpha ", s$alpha, ", power ", s$power, "\n\n", sep = "")
 
-  df <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
+  df <- result_table(x)
   attr(df, "settings") <- NULL
   attr(df, "delta") <- NULL
   attr(df, "data") <- NULL
   attr(df, "data_citation") <- NULL
   attr(df, "n_total") <- NULL
   attr(df, "n_strata_from_data") <- NULL
+  attr(df, "strata_columns") <- NULL
   attr(df, "data_settings") <- NULL
   df$mean <- signif(df$mean, 4)
   df$sd <- signif(df$sd, 4)
@@ -268,8 +270,11 @@ print.sample_size_data <- function(x, ...) {
   # Worst case: the metric with the highest CV needs the most sample units
   if (any(!is.na(x$cv))) {
     worst <- which.max(x$cv)
-    cat("\nWorst case: ", x$metric[worst], " (CV ", round(x$cv[worst], 1),
-        "%). Design the survey for this metric.\n", sep = "")
+    several <- length(unique(x$stratum)) > 1
+    cat("\nWorst case: ", x$metric[worst],
+        if (several) paste0(" in ", x$stratum[worst]),
+        " (CV ", round(x$cv[worst], 1), "%). Design the survey for this ",
+        if (several) "metric and stratum" else "metric", ".\n", sep = "")
   }
   invisible(x)
 }
