@@ -43,6 +43,18 @@ is_whole_result <- function(x, attrs, cols) {
     all(cols %in% names(x))
 }
 
+# A result as a plain data frame for printing: the strata columns are left
+# out (the stratum name stays), and so is the stratum when there is only one
+result_table <- function(x) {
+  df <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
+  attr(df, "strata_columns") <- NULL
+  df <- df[setdiff(names(df), attr(x, "strata_columns"))]
+  if ("stratum" %in% names(df) && length(unique(df$stratum)) == 1) {
+    df$stratum <- NULL
+  }
+  df
+}
+
 print_plain <- function(x, ...) {
   print(as.data.frame(lapply(x, identity), check.names = FALSE,
                       row.names = row.names(x)), ...)

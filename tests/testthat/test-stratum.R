@@ -266,13 +266,91 @@ test_that("get_stratum gives st4_data of one stratum", {
   expect_output(print(o1), "Stratum: Observer = O1")
 })
 
-test_that("functions for one stratum stop on several", {
+test_that("build_sample_units stops on several strata", {
   x <- define_strata(strata_data(), "Observer")
-  expect_error(su_curve(x, "richness"), "holds 2 strata. su_curve\\(\\)")
   expect_error(build_sample_units(x, type = "images", size = 2),
                "holds 2 strata. build_sample_units")
-  expect_error(metric_cv(x, "richness"), "take one out with get_stratum")
-  expect_error(sample_size_data(x, delta = 40), "holds 2 strata")
+})
+
+test_that("su_curve runs on every stratum, in one long table", {
+  x <- define_strata(strata_data(), "Observer")
+  curves <- su_curve(x, c("richness", "abundance"), times = 20, seed = 1)
+  expect_s3_class(curves, "su_curve")
+  expect_equal(names(curves)[1:3], c("stratum", "Observer", "images"))
+  # 2 strata x 2 metrics x 3 images (each observer has 3 images)
+  expect_equal(nrow(curves), 12)
+  expect_equal(unique(curves$stratum), c("O1", "O2"))
+  # The first stratum gives the same curves as on its own with the same seed
+  o1 <- su_curve(get_stratum(x, "O1"), c("richness", "abundance"),
+                 times = 20, seed = 1)
+  expect_equal(curves$median[curves$stratum == "O1"], o1$median)
+  expect_equal(attr(curves, "n_images"), c(O1 = 3L, O2 = 3L))
+  expect_equal(attr(curves, "data"), "6 images in 2 strata (O1, O2)")
+})
+
+test_that("su_curve without replacement stops each curve at its stratum size", {
+  # rock: 1 image (t1); sand: 3 images (t2, t3, t6)
+  x <- define_strata(strata_data(), rock = list(Substratum = "rock"),
+                     sand = list(Substratum = "sand"))
+  expect_message(curves <- suppressWarnings(
+    su_curve(x, "richness", times = 5, max_images = 3, replace = FALSE,
+             seed = 1)), "Fewer images than `max_images` or `steps` in: rock")
+  expect_equal(curves$images[curves$stratum == "rock"], 1)
+  expect_equal(curves$images[curves$stratum == "sand"], 1:3)
+})
+
+test_that("metric_cv and sample_size_data run on every stratum", {
+  x <- define_strata(strata_data(), "Observer")
+  cv <- metric_cv(x, c("richness", "abundance"))
+  expect_equal(names(cv)[1:3], c("stratum", "Observer", "metric"))
+  expect_equal(cv$stratum, c("O1", "O1", "O2", "O2"))
+  # Same numbers as each stratum on its own
+  o2 <- metric_cv(get_stratum(x, "O2"), c("richness", "abundance"))
+  expect_equal(cv$cv[cv$stratum == "O2"], o2$cv)
+
+  out <- sample_size_data(x, delta = 100, metrics = "richness")
+  # 2 strata defined, so 2 strata compared
+  expect_equal(attr(out, "settings")$n_strata, 2)
+  expect_equal(out$stratum, c("O1", "O2"))
+  # O1 (t1, t2, t5): richness 1, 1, 1, so CV 0 and no n;
+  # O2 (t3, t4, t6): richness 2, 1, 2
+  expect_equal(out$cv[1], 0)
+  expect_output(print(out), "Worst case: richness in O2")
+})
+
+test_that("results print the stratum, not the strata columns", {
+  x <- define_strata(strata_data(), "Observer")
+  printed <- capture.output(print(metric_cv(x, "richness")))
+  expect_true(any(grepl("^ stratum +metric", printed)))
+  expect_false(any(grepl("Observer +metric", printed)))
+  curves <- su_curve(x, "richness", times = 5, seed = 1)
+  expect_output(print(curves), "O2: richness")
+  expect_output(print(curves), "View\\(as.data.frame\\(x\\)\\)")
+  # One stratum: no stratum column printed
+  one <- capture.output(print(metric_cv(get_stratum(x, "O1"), "richness")))
+  expect_false(any(grepl("stratum +metric", one)))
+})
+
+test_that("warnings from each stratum are given once", {
+  x <- define_strata(strata_data(), "Observer")
+  noisy <- list(total = function(comm) {
+    warning("noisy metric")
+    rowSums(comm)
+  })
+  held <- character()
+  withCallingHandlers(metric_cv(x, noisy), warning = function(w) {
+    held <<- c(held, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  expect_equal(sum(held == "noisy metric"), 1)
+})
+
+test_that("plots of several strata stop for now", {
+  x <- define_strata(strata_data(), "Observer")
+  expect_error(plot(su_curve(x, "richness", times = 5, seed = 1)),
+               "Plots of several strata are not ready yet")
+  expect_error(plot(metric_cv(x, "richness")), "not ready yet")
+  expect_error(plot(sample_size_data(x, delta = 50)), "not ready yet")
 })
 
 test_that("strata_table needs strata", {

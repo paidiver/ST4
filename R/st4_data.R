@@ -399,6 +399,10 @@ print.st4_data <- function(x, ...) {
 # One-line descriptions of the data, for labelling printouts and plots
 describe_stratum <- function(x) {
   s <- st4_settings(x)
+  if (inherits(x, "st4_strata")) {
+    return(paste0(length(s$strata), " strata (",
+                  show_some(names(s$strata), n = 4), ")"))
+  }
   if (is.null(s$stratum)) return("all (none selected)")
   label <- stratum_label(s$strata[[s$stratum]])
   if (identical(label, s$stratum) ||
@@ -408,6 +412,10 @@ describe_stratum <- function(x) {
 }
 
 describe_data <- function(x) {
+  if (inherits(x, "st4_strata")) {
+    return(paste0(nrow(x), " ", st4_settings(x)$unit, " in ",
+                  describe_stratum(x)))
+  }
   paste0(nrow(x), " ", st4_settings(x)$unit, ", stratum ",
          describe_stratum(x))
 }

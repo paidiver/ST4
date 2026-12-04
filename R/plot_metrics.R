@@ -113,6 +113,8 @@ draw_histogram_panel <- function(p, bottom, top) {
 #' @export
 plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
                            ...) {
+  check_one_stratum_result(x)
+  if (!is.null(y)) check_one_stratum_result(y)
   series <- list(x)
   if (!is.null(y)) {
     if (!inherits(y, "metric_cv")) {
@@ -169,6 +171,7 @@ plot.metric_cv <- function(x, y = NULL, main = "Variation of each metric",
 plot.sample_size_data <- function(x,
                                   main = "Sample units needed per metric",
                                   ...) {
+  check_one_stratum_result(x)
   s <- attr(x, "settings")
   delta <- attr(x, "delta")
   values <- vapply(delta, function(d) as.numeric(x[[paste0("n_delta_", d)]]),
