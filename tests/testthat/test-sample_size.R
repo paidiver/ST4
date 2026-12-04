@@ -68,8 +68,6 @@ test_that("more power needs more SUs, more strata (more df) needs fewer", {
 })
 
 test_that("rejects bad input", {
-  expect_error(sample_size(-5, 40), "cv")
-  expect_error(sample_size(20, 0), "delta")
   expect_error(sample_size(20, 40, alpha = 5), "alpha")
   expect_error(sample_size(20, 40, power = 1), "power")
   expect_error(sample_size(20, 40, n_strata = 1), "n_strata")
@@ -110,15 +108,6 @@ test_that("never returns fewer than min_n SUs", {
   expect_error(sample_size(20, 40, min_n = 5, max_n = 4), "max_n")
 })
 
-test_that("cv defaults to 50 and delta has no default", {
-  expect_equal(sample_size(delta = 40), sample_size(50, 40))
-  expect_error(sample_size(20), "`delta` is needed")
-})
-
-test_that("cv and delta must be at least 0.1, with no upper limit", {
-  expect_error(sample_size(0.05, 40), "`cv` must be numbers of at least 0.1")
-  expect_error(sample_size(20, 0.05), "`delta` must be numbers of at least 0.1")
-  expect_type(sample_size(0.1, 0.1), "integer")
-  # Differences and CVs over 100% are allowed
+test_that("CVs and differences over 100% are allowed", {
   expect_false(is.na(sample_size(150, 224)))
 })

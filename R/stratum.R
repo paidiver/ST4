@@ -27,7 +27,7 @@
 #' column used stop with an error: fix or drop them first. All images are
 #' kept; strata only record which images belong to them, so an image can be
 #' in several strata. A warning is given when strata share images, as
-#' Equation 1 (see [sample_size()]) assumes the strata compared are separate
+#' Equation 1 (see [sample_size_data()]) assumes the strata compared are separate
 #' groups.
 #'
 #' The number of strata defined is the number of strata compared in
@@ -187,8 +187,7 @@ get_stratum <- function(x, stratum) {
   set_st4_settings(out, stratum = stratum)
 }
 
-# The data of each stratum, as a named list: one entry per stratum for
-# st4_strata data, otherwise one entry for the data as it is
+# Named list of data per stratum (one entry if no strata)
 split_strata <- function(x) {
   if (!inherits(x, "st4_strata")) {
     return(stats::setNames(list(x), st4_settings(x)$stratum %||% "all"))
@@ -198,8 +197,7 @@ split_strata <- function(x) {
          function(i) get_stratum(x, i))
 }
 
-# Columns to put in front of a result with one row per `stratum`: the
-# stratum name and, for st4_strata data, one column per strata column
+# Leading result columns: stratum, then one per strata column
 stratum_columns <- function(x, stratum) {
   if (!inherits(x, "st4_strata")) return(data.frame(stratum = stratum))
   tab <- strata_table(x)
@@ -215,8 +213,7 @@ strata_column_names <- function(x) {
   unique(unlist(lapply(st4_settings(x)$strata, names)))
 }
 
-# Runs `expr`, holding back its warnings, and gives each different warning
-# once at the end. Used when the same code runs on every stratum.
+# Runs `expr`, giving each distinct warning once at the end
 with_unique_warnings <- function(expr) {
   held <- character()
   out <- withCallingHandlers(expr, warning = function(w) {
@@ -225,14 +222,6 @@ with_unique_warnings <- function(expr) {
   })
   for (w in unique(held)) warning(w, call. = FALSE)
   out
-}
-
-# Plots draw one stratum for now
-check_one_stratum_result <- function(x) {
-  if ("stratum" %in% names(x) && length(unique(x$stratum)) > 1) {
-    stop("Plots of several strata are not ready yet. Take one stratum out ",
-         "with get_stratum() and plot its results.", call. = FALSE)
-  }
 }
 
 # Functions that work on one stratum at a time stop when given several
@@ -291,8 +280,7 @@ check_stratum_def <- function(def, meta, usable) {
   })
 }
 
-# One stratum per combination of the values in `columns`, leaving out
-# combinations with no images
+# One stratum per combination of `columns` that has images
 cross_columns <- function(columns, meta) {
   levels <- lapply(stats::setNames(columns, columns),
                    function(column) levels(factor(meta[[column]])))

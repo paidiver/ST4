@@ -58,15 +58,15 @@ test_that("SU counts are the sums of their images", {
   x <- units_data()
   y <- build_sample_units(x, type = "images", size = 2, seed = 3)
   for (su in rownames(st4_comm(y))) {
-    images <- su_members(y)$FileName[su_members(y)$SU == su]
+    images <- st4_settings(y)$members$FileName[st4_settings(y)$members$SU == su]
     expect_equal(st4_comm(y)[su, ], colSums(st4_comm(x)[images, , drop = FALSE]))
   }
   # Sand individuals: asterias 2 + 0 + 1 + 4 + 0 + 3 = 10 and cerianthid
   # 0 + 3 + 1 + 0 + 0 + 2 = 6, total 16. SUs of 2 images use all 6 images.
   expect_equal(sum(st4_comm(y)), 16)
   # Each image is in at most one SU
-  expect_false(anyDuplicated(su_members(y)$FileName) > 0)
-  expect_setequal(su_members(y)$FileName, rownames(st4_comm(x)))
+  expect_false(anyDuplicated(st4_settings(y)$members$FileName) > 0)
+  expect_setequal(st4_settings(y)$members$FileName, rownames(st4_comm(x)))
 })
 
 test_that("SUs on real-sized data keep to the rules for any seed", {
@@ -76,19 +76,19 @@ test_that("SUs on real-sized data keep to the rules for any seed", {
   for (seed in 1:5) {
     y <- build_sample_units(x, type = "area", size = target, seed = seed)
     area <- y$Area_seabed_m2
-    image_area <- x$Area_seabed_m2[match(su_members(y)$FileName,
+    image_area <- x$Area_seabed_m2[match(st4_settings(y)$members$FileName,
                                               x$FileName)]
     # Members are listed in the order they were added, so the last one per
     # SU is the image that took it past the target
-    last <- !duplicated(su_members(y)$SU, fromLast = TRUE)
+    last <- !duplicated(st4_settings(y)$members$SU, fromLast = TRUE)
     # Every SU reaches the target, and goes over by less than one image:
     # without its last image it would be under the target
     expect_true(all(area >= target))
     expect_true(all(area - image_area[last] < target))
     # Each image is used at most once
-    expect_false(anyDuplicated(su_members(y)$FileName) > 0)
+    expect_false(anyDuplicated(st4_settings(y)$members$FileName) > 0)
     # Totals are kept: SUs plus dropped images give back the whole stratum
-    dropped <- setdiff(rownames(st4_comm(x)), su_members(y)$FileName)
+    dropped <- setdiff(rownames(st4_comm(x)), st4_settings(y)$members$FileName)
     expect_equal(length(dropped), st4_settings(y)$n_dropped)
     expect_equal(colSums(st4_comm(y)) + colSums(st4_comm(x)[dropped, , drop = FALSE]),
                  colSums(st4_comm(x)))
@@ -108,7 +108,7 @@ test_that("the same seed gives the same SUs and leaves the session alone", {
   a <- build_sample_units(x, type = "images", size = 2, seed = 7)
   expect_equal(.Random.seed, before)
   b <- build_sample_units(x, type = "images", size = 2, seed = 7)
-  expect_equal(su_members(a), su_members(b))
+  expect_equal(st4_settings(a)$members, st4_settings(b)$members)
 })
 
 test_that("without a seed it uses the session's random numbers", {
@@ -117,12 +117,12 @@ test_that("without a seed it uses the session's random numbers", {
   a <- build_sample_units(x, type = "images", size = 2)
   set.seed(5)
   b <- build_sample_units(x, type = "images", size = 2)
-  expect_equal(su_members(a), su_members(b))
+  expect_equal(st4_settings(a)$members, st4_settings(b)$members)
 })
 
 test_that("later steps work on SUs", {
   y <- build_sample_units(units_data(), type = "images", size = 2, seed = 1)
-  m <- su_metrics(y, "abundance")
+  m <- per_unit(y, "abundance")
   expect_equal(names(m), c("SU", "abundance"))
   expect_equal(m$SU, rownames(st4_comm(y)))
   expect_output(print(metric_cv(y, "abundance")), "3 composite SUs")

@@ -13,8 +13,9 @@ sample_size_data(
 )
 }
 \arguments{
-\item{x}{ST4 data: single images from \code{\link[=st4_data]{st4_data()}} or
-\code{\link[=get_stratum]{get_stratum()}}, or composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}.}
+\item{x}{ST4 data: single images from \code{\link[=st4_data]{st4_data()}} or \code{\link[=get_stratum]{get_stratum()}},
+composite SUs from \code{\link[=build_sample_units]{build_sample_units()}}, or several strata from
+\code{\link[=define_strata]{define_strata()}}.}
 
 \item{delta}{Smallest true differences to detect, in \% of the mean. One
 column of results is given for each.}
@@ -22,11 +23,8 @@ column of results is given for each.}
 \item{metrics}{Names of the metrics to calculate (see the table above),
 and/or named functions. Defaults to richness.}
 
-\item{control}{Settings from \code{\link[=sample_size_control]{sample_size_control()}}: the significance
-level \eqn{\alpha}, the power \eqn{P}, the number of strata \eqn{a} and
-the smallest and largest n. Can also be a list, such as \code{list(alpha = 0.1)}.
-Durden et al. (2016) use P for both power and significance in the text;
-here they are separate.}
+\item{control}{Settings from \code{\link[=sample_size_control]{sample_size_control()}}, or a list of them,
+such as \code{list(alpha = 0.1)}.}
 
 \item{...}{Settings to change, given straight to the function, such as
 \code{alpha = 0.1}. See \code{\link[=sample_size_control]{sample_size_control()}}.}
@@ -40,10 +38,19 @@ calculated, or where \code{max_n} is set and more than that are needed. The sett
 }
 \description{
 Works out the coefficient of variation (CV) of each metric from pilot or
-survey data with \code{\link[=metric_cv]{metric_cv()}}, then the number of sample units needed per
-stratum for each metric with \code{\link[=sample_size]{sample_size()}}.
+survey data with \code{\link[=metric_cv]{metric_cv()}}, then the number of sample units (SUs)
+needed per stratum for each metric. Uses Equation 1 of Durden et al.
+(2016), from Sokal & Rohlf (1995):
 }
 \details{
+\deqn{n \ge 2 \left(\frac{CV}{\delta}\right)^2 \left(t_{\alpha[v]} + t_{2(1-P)[v]}\right)^2}
+
+where \eqn{v = a(n - 1)} degrees of freedom, \eqn{a} is the number of
+strata, \eqn{\alpha} is the significance level and \eqn{P} is the power.
+Both t values are two-tailed: \code{qt(1 - alpha / 2, v)} and \code{qt(power, v)}.
+n is on both sides (through \eqn{v}), so it is found by stepping n up
+until the inequality holds.
+
 Different metrics vary by different amounts, so they need different
 numbers of sample units. The survey should be designed for the metric
 that needs the most, which is flagged as the worst case.
@@ -63,4 +70,13 @@ strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
 x <- get_stratum(strata, "hard")
 sample_size_data(x, delta = c(40, 80),
                  metrics = c("richness", "density", "shannon"))
+}
+\references{
+Durden, J.M., Schoening, T., Althaus, F., et al. (2016). Perspectives in
+visual imaging for marine biology and ecology: from acquisition to
+understanding. \emph{Oceanography and Marine Biology: An Annual Review}, 54,
+1-72. Equation 1.
+
+Sokal, R.R. & Rohlf, F.J. (1995). \emph{Biometry: The Principles and Practice of
+Statistics in Biological Research}, 3rd edn. New York: W.H. Freeman.
 }

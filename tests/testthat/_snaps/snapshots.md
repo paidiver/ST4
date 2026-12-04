@@ -74,63 +74,25 @@
       Diversity indices for units with no individuals are as vegan gives them
       (Shannon 0, Simpson 1, inverse Simpson Inf).
 
-# metrics for single images
+# CVs for single images
 
     Code
-      m <- su_metrics(sand, metrics)
+      metric_cv(sand, metrics)
     Condition
       Warning:
       50 of 160 images have no individuals. Diversity indices for these are as vegan gives them (Shannon 0, Simpson 1, inverse Simpson Inf).
-    Code
-      head(m)
     Output
-          FileName richness   density   shannon
-      1 image_0441        2 0.2954381 0.6931472
-      2 image_0442        0 0.0000000 0.0000000
-      3 image_0443        2 0.2545213 0.6931472
-      4 image_0444        0 0.0000000 0.0000000
-      5 image_0445        2 0.3032130 0.6931472
-      6 image_0446        1 0.1207686 0.0000000
-    Code
-      summary(m)
-    Output
-      Summary of metrics for survey design
+      Variation of each metric
       Data: 160 images, stratum Substratum = sand
       Data citation: No Data Citation
       
-         metric n_units   mean     sd    cv zeros left_out
-       richness     160 1.1560 1.0850  93.8    50        0
-        density     160 0.2014 0.2295 113.9    50        0
-        shannon     160 0.2667 0.4182 156.8   109        0
-      
-      Most variable: shannon (CV 156.8%). It needs the most SUs.
+         metric n_units   mean     sd    cv
+       richness     160 1.1560 1.0850  93.8
+        density     160 0.2014 0.2295 113.9
+        shannon     160 0.2667 0.4182 156.8
 
 # number of SUs needed
 
-    Code
-      sample_size(cv = 25, delta = 40)
-    Output
-      [1] 12
-    Code
-      sample_size_table()
-    Output
-      Sample units required per stratum
-      From Durden et al. (2016) Eqn 1 for set CVs, not from survey data
-      2 strata compared, alpha 0.05, power 0.95
-      Each cell is the number of SUs needed for that CV and delta.
-      
-           delta
-      CV    10% 14% 20% 28% 40% 56% 79% 112% 158% 224%
-        5%    8   5   4   3   3   3   3    3    3    3
-        10%  28  15   8   5   4   3   3    3    3    3
-        15%  60  31  16   9   5   4   3    3    3    3
-        20% 106  55  28  15   8   5   4    3    3    3
-        25% 164  84  42  22  12   7   4    3    3    3
-        30% 235 121  60  31  16   9   6    4    3    3
-        35% 320 164  81  42  22  12   7    4    3    3
-        40% 417 214 106  55  28  15   8    5    4    3
-        45% 528 270 133  69  34  18  10    6    4    3
-        50% 651 333 164  84  42  22  12    7    4    3
     Code
       sample_size_data(sand, delta = 40, metrics = metrics)
     Condition
@@ -206,29 +168,6 @@
       5 SU_5       154.4354       21
       6 SU_6       155.3135       21
       7 SU_7       151.0549       21
-    Code
-      head(su_members(sus))
-    Output
-          SU   FileName
-      1 SU_1 image_0508
-      2 SU_1 image_0569
-      3 SU_1 image_0483
-      4 SU_1 image_0454
-      5 SU_1 image_0491
-      6 SU_1 image_0525
-    Code
-      summary(su_metrics(sus, metrics))
-    Output
-      Summary of metrics for survey design
-      Data: 7 composite SUs, stratum Substratum = sand
-      Data citation: No Data Citation
-      
-         metric n_units    mean      sd   cv zeros left_out
-       richness       7 11.4300 2.07000 18.1     0        0
-        density       7  0.1969 0.02877 14.6     0        0
-        shannon       7  2.0930 0.25620 12.2     0        0
-      
-      Most variable: richness (CV 18.1%). It needs the most SUs.
     Code
       sample_size_data(sus, delta = 40, metrics = metrics)
     Output

@@ -1,84 +1,6 @@
-#' Metrics for each image or sample unit
-#'
-#' Calculates community metrics for each row of ST4 data. All the
-#' diversity calculations are done by vegan. This function only picks the
-#' right vegan function and puts the results in one table.
-#'
-#' Built-in metrics:
-#'
-#' | Name | What it is | Calculated by |
-#' |---|---|---|
-#' | `"richness"` | Number of taxa present | [vegan::specnumber()] |
-#' | `"abundance"` | Number of individuals | Sum of counts |
-#' | `"density"` | Individuals per m² | Abundance / seabed area |
-#' | `"shannon"` | Shannon index H' | [vegan::diversity()] |
-#' | `"simpson"` | Simpson index, 1 - D | [vegan::diversity()] |
-#' | `"invsimpson"` | Inverse Simpson index, 1 / D | [vegan::diversity()] |
-#' | `"pielou"` | Pielou evenness J', H' / ln(richness) | [vegan::diversity()] and [vegan::specnumber()] |
-#' | `"simpson_unb"` | Unbiased Simpson index, 1 - sum n(n - 1) / (N(N - 1)) | [vegan::simpson.unb()] |
-#' | `"fisher"` | Fisher's alpha, from S = alpha ln(1 + N / alpha) | [vegan::fisher.alpha()] |
-#' | `"renyi"` | Renyi diversity, ln(sum p^q) / (1 - q), at scales q = 0, 1, 2 | [vegan::renyi()] |
-#' | `"tsallis"` | Tsallis diversity, (1 - sum p^q) / (q - 1), at scales q = 0, 1, 2 | [vegan::tsallis()] |
-#'
-#' Renyi and Tsallis diversity give one value per scale q, so each scale is a
-#' column: `"renyi"` gives `renyi_0`, `renyi_1` and `renyi_2`. Give a scale
-#' in the name for other scales, such as `"renyi_0.5"`. Low scales weight rare
-#' taxa more and high scales common taxa. Renyi at q = 1 and Tsallis at q = 1
-#' are both Shannon H'. They are the plain indices (`hill = FALSE` in vegan),
-#' not Hill numbers.
-#'
-#' Any other metric can be given as a named function that takes the counts
-#' matrix (rows are units, columns are taxa) and returns one value per row.
-#' For example `list(chao = function(x) vegan::estimateR(x)["S.chao1", ])`.
-#'
-#' The values are returned as vegan gives them, with nothing changed. For a
-#' unit with no individuals vegan gives Shannon 0, Simpson 1 and inverse
-#' Simpson `Inf`, and Pielou is 0. A warning says how many units have no
-#' individuals. Pielou is `NaN` for a unit with only one taxon, as it is
-#' 0 / ln(1) = 0 / 0. Transform or filter the data first if these values are
-#' not wanted.
-#'
-#' Two metrics are set to `NA` where vegan's value has no meaning, with a
-#' warning saying how many units: unbiased Simpson for units with fewer than
-#' 2 individuals (it divides by N(N - 1)), and Fisher's alpha for units with
-#' no individuals or where every individual is a different taxon (alpha is
-#' then infinitely high). Both need whole-number counts.
-#'
-#' @param x ST4 data: single images from [st4_data()] or
-#'   [get_stratum()], or composite SUs from [build_sample_units()].
-#' @param metrics Names of the metrics to calculate (see the table above),
-#'   and/or named functions. Defaults to richness.
-#' @param ... Passed on to [vegan::diversity()], for example `base = 2` for
-#'   Shannon in bits instead of the natural log.
-#'
-#' @return A `su_metrics` object: a data frame with one row per image or
-#'   sample unit. The first column holds the ids and the others hold one
-#'   metric each. Use [plot()][plot.su_metrics()] to see how each metric is
-#'   spread across the units.
-#'
-#' @examples
-#' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
-#' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
-#'                              package = "ST4")
-#' x <- st4_data(counts_file, metadata_file)
-#'
-#' # Richness only
-#' head(su_metrics(x))
-#'
-#' # Several metrics
-#' head(su_metrics(x, c("richness", "density", "shannon")))
-#'
-#' # Renyi diversity at scales 0, 1 and 2
-#' head(su_metrics(x, "renyi"))
-#'
-#' # Any other metric, as a function
-#' head(su_metrics(x, list("richness",
-#'   chao = function(x) vegan::estimateR(x)["S.chao1", ])))
-#' @export
-su_metrics <- function(x, metrics = "richness", ...) {
-  check_st4_data(x)
-  metrics <- as_metric_list(metrics)
-
+# Each metric for every image or SU in `x`: a data frame, one column per
+# metric. `metrics` comes from as_metric_list().
+unit_metrics <- function(x, metrics, ...) {
   comm <- st4_comm(x)
   if ("density" %in% unlist(metrics) && !has_area(x)) {
     stop("Density needs a seabed area column, and this data has none.",
@@ -108,109 +30,10 @@ su_metrics <- function(x, metrics = "richness", ...) {
   })
   names(values) <- names(metrics)
 
-  out <- data.frame(id = rownames(comm), values, check.names = FALSE)
-  names(out)[1] <- st4_settings(x)$id
-  rownames(out) <- NULL
-  structure(out, data = describe_data(x), stratum = describe_stratum(x),
-            unit = st4_settings(x)$unit,
-            data_citation = st4_settings(x)$data_citation,
-            data_settings = data_settings(x),
-            class = c("su_metrics", "data.frame"))
+  as.data.frame(values, check.names = FALSE)
 }
 
-#' Summarise metrics for survey design
-#'
-#' Summarises the metrics from [su_metrics()] with the values that matter
-#' for planning a survey, in place of the quartiles that [summary()] gives
-#' for a data frame.
-#'
-#' For each metric it gives:
-#' * `n_units`: units used. Units where the metric is `NA`, `NaN` or `Inf`
-#'   are left out, as in [metric_cv()]. A CV from a few units is rougher
-#'   than one from many.
-#' * `mean`, `sd` and `cv` (%): as in [metric_cv()]. The CV is what
-#'   [sample_size()] needs.
-#' * `zeros`: units where the metric is 0. Many zeros, such as images with
-#'   no individuals, mean the units are too small and the CV will be high.
-#' * `left_out`: units left out because the metric is `NA`, `NaN` or `Inf`.
-#'
-#' The printout names the most variable metric (highest CV). It needs the
-#' most SUs, so it sets the survey size if every metric is to be covered.
-#'
-#' @param object An `su_metrics` object from [su_metrics()]. A subset of its
-#'   columns also works, such as `m[c("richness", "density")]`.
-#' @param ... Not used.
-#'
-#' @return A `summary.su_metrics` object: a data frame with one row per
-#'   metric and the columns `metric`, `n_units`, `mean`, `sd`, `cv`, `zeros`
-#'   and `left_out`.
-#'
-#' @examples
-#' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
-#' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
-#'                              package = "ST4")
-#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
-#' sand <- get_stratum(strata, "sand")
-#' m <- su_metrics(sand, c("richness", "density"))
-#' summary(m)
-#'
-#' # The same for composite sample units
-#' summary(su_metrics(build_sample_units(sand, seed = 1),
-#'                    c("richness", "density")))
-#' @export
-summary.su_metrics <- function(object, ...) {
-  # Metric columns are the numeric ones. The id column is text.
-  values <- Filter(is.numeric, as.list(object))
-  if (length(values) == 0) {
-    stop("No metric columns to summarise.", call. = FALSE)
-  }
-  rows <- lapply(names(values), function(name) {
-    v <- values[[name]]
-    s <- cv_stats(v[is.finite(v)])
-    data.frame(metric = name, n_units = s$n, mean = s$mean, sd = s$sd,
-               cv = s$cv, zeros = sum(v == 0, na.rm = TRUE),
-               left_out = sum(!is.finite(v)))
-  })
-  structure(do.call(rbind, rows), data = attr(object, "data"),
-            data_citation = attr(object, "data_citation"),
-            class = c("summary.su_metrics", "data.frame"))
-}
-
-#' @export
-print.summary.su_metrics <- function(x, ...) {
-  cat("Summary of metrics for survey design\n")
-  if (!is.null(attr(x, "data"))) {
-    cat("Data: ", attr(x, "data"), "\n", sep = "")
-  }
-  if (!is.null(attr(x, "data_citation"))) {
-    cat("Data citation: ", attr(x, "data_citation"), "\n", sep = "")
-  }
-  cat("\n")
-  df <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
-  attr(df, "data") <- NULL
-  attr(df, "data_citation") <- NULL
-  df$mean <- signif(df$mean, 4)
-  df$sd <- signif(df$sd, 4)
-  df$cv <- round(df$cv, 1)
-  print(df, row.names = FALSE)
-  cat("\n")
-  if (all(is.na(x$cv))) {
-    cat("No CV could be worked out.\n")
-  } else {
-    worst <- which.max(x$cv)
-    cat("Most variable: ", x$metric[worst], " (CV ", round(x$cv[worst], 1),
-        "%). It needs the most SUs.\n", sep = "")
-  }
-  if (any(x$left_out > 0)) {
-    cat("Units where a metric is NA, NaN or Inf are left out for that",
-        "metric (see left_out).\n")
-  }
-  invisible(x)
-}
-
-# Number of values, mean, standard deviation and CV (%) of `v`. The CV is NA
-# when the mean is 0 or there are fewer than 2 values. Shared by
-# metric_cv() and summary.su_metrics().
+# n, mean, sd and CV (%) of `v`. CV is NA if the mean is 0 or n < 2.
 cv_stats <- function(v) {
   m <- if (length(v) > 0) mean(v) else NA_real_
   s <- if (length(v) > 1) stats::sd(v) else NA_real_
@@ -277,8 +100,7 @@ parse_scaled_metric <- function(name) {
                                                            name))), NA_real_))
 }
 
-# Units where Fisher's alpha has a meaning: some individuals, and fewer taxa
-# than individuals
+# Fisher's alpha defined: individuals > taxa > 0
 fisher_defined <- function(comm) {
   n <- rowSums(comm)
   n > 0 & vegan::specnumber(comm) < n
@@ -362,9 +184,49 @@ as_metric_list <- function(metrics) {
 
 #' Coefficient of variation of each metric
 #'
-#' Calculates each metric for every image or sample unit with [su_metrics()],
-#' then gives the mean, standard deviation and coefficient of variation (CV)
-#' of each metric across the units. The CV is what [sample_size()] needs.
+#' Works out each metric for every image or sample unit, then gives the mean, standard deviation and coefficient of variation (CV)
+#' of each metric across the units. The CV is what [sample_size_data()]
+#' needs.
+#'
+#' Built-in metrics:
+#'
+#' | Name | What it is | Calculated by |
+#' |---|---|---|
+#' | `"richness"` | Number of taxa present | [vegan::specnumber()] |
+#' | `"abundance"` | Number of individuals | Sum of counts |
+#' | `"density"` | Individuals per m² | Abundance / seabed area |
+#' | `"shannon"` | Shannon index H' | [vegan::diversity()] |
+#' | `"simpson"` | Simpson index, 1 - D | [vegan::diversity()] |
+#' | `"invsimpson"` | Inverse Simpson index, 1 / D | [vegan::diversity()] |
+#' | `"pielou"` | Pielou evenness J', H' / ln(richness) | [vegan::diversity()] and [vegan::specnumber()] |
+#' | `"simpson_unb"` | Unbiased Simpson index, 1 - sum n(n - 1) / (N(N - 1)) | [vegan::simpson.unb()] |
+#' | `"fisher"` | Fisher's alpha, from S = alpha ln(1 + N / alpha) | [vegan::fisher.alpha()] |
+#' | `"renyi"` | Renyi diversity, ln(sum p^q) / (1 - q), at scales q = 0, 1, 2 | [vegan::renyi()] |
+#' | `"tsallis"` | Tsallis diversity, (1 - sum p^q) / (q - 1), at scales q = 0, 1, 2 | [vegan::tsallis()] |
+#'
+#' Renyi and Tsallis diversity give one value per scale q, so each scale is a
+#' column: `"renyi"` gives `renyi_0`, `renyi_1` and `renyi_2`. Give a scale
+#' in the name for other scales, such as `"renyi_0.5"`. Low scales weight rare
+#' taxa more and high scales common taxa. Renyi at q = 1 and Tsallis at q = 1
+#' are both Shannon H'. They are the plain indices (`hill = FALSE` in vegan),
+#' not Hill numbers.
+#'
+#' Any other metric can be given as a named function that takes the counts
+#' matrix (rows are units, columns are taxa) and returns one value per row.
+#' For example `list(chao = function(x) vegan::estimateR(x)["S.chao1", ])`.
+#'
+#' The values are returned as vegan gives them, with nothing changed. For a
+#' unit with no individuals vegan gives Shannon 0, Simpson 1 and inverse
+#' Simpson `Inf`, and Pielou is 0. A warning says how many units have no
+#' individuals. Pielou is `NaN` for a unit with only one taxon, as it is
+#' 0 / ln(1) = 0 / 0. Transform or filter the data first if these values are
+#' not wanted.
+#'
+#' Two metrics are set to `NA` where vegan's value has no meaning, with a
+#' warning saying how many units: unbiased Simpson for units with fewer than
+#' 2 individuals (it divides by N(N - 1)), and Fisher's alpha for units with
+#' no individuals or where every individual is a different taxon (alpha is
+#' then infinitely high). Both need whole-number counts.
 #'
 #' CV (%) = 100 * standard deviation / mean, using the sample standard
 #' deviation ([stats::sd()]). Units where a metric is `NA`, `NaN` or `Inf`
@@ -377,7 +239,13 @@ as_metric_list <- function(metrics) {
 #' The CV depends on the size of the units: it is usually much higher for
 #' single images than for composite sample units made of many images.
 #'
-#' @inheritParams su_metrics
+#' @param x ST4 data: single images from [st4_data()] or [get_stratum()],
+#'   composite SUs from [build_sample_units()], or several strata from
+#'   [define_strata()].
+#' @param metrics Names of the metrics to calculate (see the table above),
+#'   and/or named functions. Defaults to richness.
+#' @param ... Passed on to [vegan::diversity()], for example `base = 2` for
+#'   Shannon in bits instead of the natural log.
 #'
 #' @return A `metric_cv` object: a data frame with one row per metric and the
 #'   columns `metric`, `n_units` (units used), `mean`, `sd` and `cv` (%). A
@@ -393,9 +261,11 @@ as_metric_list <- function(metrics) {
 #' metric_cv(x, c("richness", "density", "shannon"))
 #' @export
 metric_cv <- function(x, metrics = "richness", ...) {
+  check_st4_data(x)
+  metrics <- as_metric_list(metrics)
   parts <- split_strata(x)
   rows <- with_unique_warnings(lapply(names(parts), function(stratum) {
-    values <- su_metrics(parts[[stratum]], metrics, ...)[-1]
+    values <- unit_metrics(parts[[stratum]], metrics, ...)
     do.call(rbind, lapply(names(values), function(name) {
       v <- values[[name]]
       s <- cv_stats(v[is.finite(v)])

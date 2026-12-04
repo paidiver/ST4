@@ -182,33 +182,3 @@ test_that("print shows the settings and a few rows per metric", {
   expect_output(print(out), "Median and middle 95% shown")
   expect_output(print(out), "density")
 })
-
-test_that("plot works at any device size and with each axis choice", {
-  out <- suppressWarnings(
-    su_curve(curve_data(), c("richness", "density", "shannon", "simpson"),
-             times = 20, seed = 1)
-  )
-  for (size in list(c(14, 9), c(9, 5.75), c(5, 4))) {
-    grDevices::pdf(NULL, width = size[1], height = size[2])
-    expect_no_error(plot(out))
-    expect_no_error(plot(out, metrics = "richness", x_axis = "images"))
-    expect_no_error(plot(out, x_axis = c("images", "area")))
-    expect_equal(graphics::par("cex"), 1)
-    grDevices::dev.off()
-  }
-  expect_error(plot(out, x_axis = "volume"), "x_axis")
-  expect_error(plot(out, metrics = "pielou"), "not in the curves")
-})
-
-test_that("plot redraws correctly when a viewer replays it at a new size", {
-  out <- su_curve(curve_data(), "richness", times = 20, seed = 1)
-  grDevices::pdf(NULL, width = 7, height = 7)
-  grDevices::dev.control("enable")
-  plot(out)
-  recorded <- grDevices::recordPlot()
-  grDevices::dev.off()
-
-  grDevices::pdf(NULL, width = 12, height = 6)
-  on.exit(grDevices::dev.off())
-  expect_no_error(grDevices::replayPlot(recorded))
-})

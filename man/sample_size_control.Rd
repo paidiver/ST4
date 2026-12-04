@@ -37,16 +37,16 @@ A \code{sample_size_control} object: a list of every setting. The
 names of the settings you changed are kept in \code{attr(x, "changed")}.
 }
 \description{
-Holds the settings used by \code{\link[=sample_size]{sample_size()}} and \code{\link[=sample_size_table]{sample_size_table()}}. Every
-setting has a default, so you only need to give the ones you want to
-change. This follows the same pattern as \code{\link[stats:glm.control]{stats::glm.control()}}.
+Holds the settings used by \code{\link[=sample_size_data]{sample_size_data()}}. Every setting has a
+default, so you only need to give the ones you want to change. This
+follows the same pattern as \code{\link[stats:glm.control]{stats::glm.control()}}.
 }
 \details{
 There are three ways to change a setting, which all give the same result:
 
-\if{html}{\out{<div class="sourceCode">}}\preformatted{sample_size(20, 40, control = sample_size_control(alpha = 0.1))
-sample_size(20, 40, control = list(alpha = 0.1))
-sample_size(20, 40, alpha = 0.1)
+\if{html}{\out{<div class="sourceCode">}}\preformatted{sample_size_data(x, 40, control = sample_size_control(alpha = 0.1))
+sample_size_data(x, 40, control = list(alpha = 0.1))
+sample_size_data(x, 40, alpha = 0.1)
 }\if{html}{\out{</div>}}
 
 Run \code{sample_size_control()} on its own to see every setting and its

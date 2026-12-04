@@ -345,14 +345,6 @@ test_that("warnings from each stratum are given once", {
   expect_equal(sum(held == "noisy metric"), 1)
 })
 
-test_that("plots of several strata stop for now", {
-  x <- define_strata(strata_data(), "Observer")
-  expect_error(plot(su_curve(x, "richness", times = 5, seed = 1)),
-               "Plots of several strata are not ready yet")
-  expect_error(plot(metric_cv(x, "richness")), "not ready yet")
-  expect_error(plot(sample_size_data(x, delta = 50)), "not ready yet")
-})
-
 test_that("strata_table needs strata", {
   expect_error(strata_table(strata_data()), "No strata defined")
   # Kept on one stratum, for its settings

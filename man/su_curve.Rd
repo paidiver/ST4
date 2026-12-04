@@ -16,7 +16,7 @@ su_curve(
 \item{x}{Single images, from \code{\link[=get_stratum]{get_stratum()}}. Composite SUs
 cannot be used.}
 
-\item{metrics}{Metrics to work out, as in \code{\link[=su_metrics]{su_metrics()}}. Defaults to
+\item{metrics}{Metrics to work out, as in \code{\link[=metric_cv]{metric_cv()}}. Defaults to
 richness.}
 
 \item{control}{Settings from \code{\link[=su_curve_control]{su_curve_control()}}, or a list of them.}
@@ -62,7 +62,6 @@ sand <- get_stratum(strata, "sand")
 
 curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 curves
-plot(curves)
 }
 \references{
 Benoist, N.M.A., Morris, K.J., Bett, B.J., et al. (2019). Monitoring mosaic

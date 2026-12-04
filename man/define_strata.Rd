@@ -48,7 +48,7 @@ The columns used are taken as factors. Images with no value (\code{NA}) in a
 column used stop with an error: fix or drop them first. All images are
 kept; strata only record which images belong to them, so an image can be
 in several strata. A warning is given when strata share images, as
-Equation 1 (see \code{\link[=sample_size]{sample_size()}}) assumes the strata compared are separate
+Equation 1 (see \code{\link[=sample_size_data]{sample_size_data()}}) assumes the strata compared are separate
 groups.
 
 The number of strata defined is the number of strata compared in

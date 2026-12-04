@@ -23,8 +23,8 @@ through \code{control}. For example \code{type = "images"}.}
 \value{
 ST4 data with one row per SU. Its metadata columns are \code{SU} (SU
 id), the seabed area and \code{n_images}, then the summed counts. The images
-in each SU are listed by \code{\link[=su_members]{su_members()}}, and the settings used and the
-number of images dropped are kept in its settings (see \code{\link[=run_settings]{run_settings()}}).
+in each SU, the settings used and the number of images dropped are kept
+in its settings (see \code{\link[=run_settings]{run_settings()}}).
 }
 \description{
 Puts the images in a random order and groups them into composite sample
@@ -41,7 +41,7 @@ that do not reach the target are dropped, so every SU is at least the
 target size. The images are in a random order, so the images used are still
 a random selection.
 
-The result is ST4 data with one row per SU, so \code{\link[=su_metrics]{su_metrics()}},
+The result is ST4 data with one row per SU, so
 \code{\link[=metric_cv]{metric_cv()}} and \code{\link[=sample_size_data]{sample_size_data()}} work on SUs the same way as on
 images. Counts and seabed area are summed over the images in each SU.
 }
@@ -55,7 +55,6 @@ sand <- get_stratum(strata, "sand")
 # SUs of about 150 m² each
 sus <- build_sample_units(sand, seed = 1)
 sus
-head(su_members(sus))
 
 # Metrics and CVs work on SUs the same way as on images
 metric_cv(sus, c("richness", "density"))

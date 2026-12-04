@@ -88,7 +88,7 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #'
 #' @param x Single images, from [get_stratum()]. Composite SUs
 #'   cannot be used.
-#' @param metrics Metrics to work out, as in [su_metrics()]. Defaults to
+#' @param metrics Metrics to work out, as in [metric_cv()]. Defaults to
 #'   richness.
 #' @param control Settings from [su_curve_control()], or a list of them.
 #' @param seed Seed for the random orders. The same seed gives the same
@@ -118,7 +118,6 @@ su_curve_control <- function(times = 1000, replace = TRUE, max_images = NULL,
 #'
 #' curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
 #' curves
-#' plot(curves)
 #' @export
 su_curve <- function(x, metrics = "richness", control = su_curve_control(),
                      seed = NULL, ...) {
@@ -207,13 +206,8 @@ su_curve <- function(x, metrics = "richness", control = su_curve_control(),
             class = c("su_curve", "data.frame"))
 }
 
-# Draws `times` random orders of images. For each order, takes running totals
-# of the counts down the images, keeps the rows at `steps` and works out every
-# metric on those rows in one go. Returns arrays of
-# orders x steps (x metrics).
-# The largest number of images and the steps for a curve on `n` images.
-# Without replacement a curve can't go past `n`: an error for one stratum,
-# and capped at `n` when there are several.
+# Steps for a curve on `n` images. Without replacement it can't pass `n`:
+# error for one stratum, capped for several.
 curve_steps <- function(n, control, several) {
   max_images <- control$max_images
   if (is.null(max_images)) {
@@ -230,6 +224,8 @@ curve_steps <- function(n, control, several) {
   list(steps = steps, max_images = max_images, capped = capped)
 }
 
+# `times` random orders: running totals of the counts, metrics at each step.
+# Returns orders x steps (x metrics) arrays.
 draw_curves <- function(x, metrics, times, steps, max_images, replace) {
   comm <- st4_comm(x)
   n <- nrow(comm)
@@ -274,8 +270,7 @@ print.su_curve <- function(x, ...) {
       if (s$replace) "with" else "without", " replacement. ",
       "Median and middle ", 100 * s$band, "% shown.\n", sep = "")
 
-  # About 10 rows per metric (5 when there are several strata), spread
-  # along each curve
+  # 10 rows per curve, or 5 with several strata
   df_all <- as.data.frame(unclass(x))
   strata <- unique(df_all$stratum)
   several <- length(strata) > 1
@@ -297,152 +292,4 @@ print.su_curve <- function(x, ...) {
         "View(as.data.frame(x)).\n")
   }
   invisible(x)
-}
-
-#' Plot sample unit size curves
-#'
-#' Draws one panel per metric from [su_curve()]. The line is the median over
-#' the random orders of images and the shaded band holds the middle of them
-#' (95% by default). A key under the panels says what the line and band
-#' show.
-#'
-#' The sample unit size can be shown as seabed area, number of individuals or
-#' number of images. Give one to use along the bottom, or two to add
-#' the second along the top. The top axis is matched to the bottom one using
-#' the median curves, so it is a guide.
-#'
-#' @param x A `su_curve` object from [su_curve()].
-#' @param metrics Metrics to plot. Defaults to all of them.
-#' @param x_axis Size measures for the bottom axis and, optionally, the top
-#'   axis: `"area"`, `"individuals"` or `"images"`.
-#' @param main Plot title.
-#' @param ... Other graphical arguments passed on to [graphics::lines()] for
-#'   the median lines, such as `lwd`.
-#'
-#' @return `x`, invisibly.
-#'
-#' @examples
-#' counts_file <- system.file("extdata", "synthetic_counts.csv", package = "ST4")
-#' metadata_file <- system.file("extdata", "synthetic_metadata.csv",
-#'                              package = "ST4")
-#' strata <- define_strata(st4_data(counts_file, metadata_file), "Substratum")
-#' sand <- get_stratum(strata, "sand")
-#' curves <- su_curve(sand, c("richness", "density"), times = 200, seed = 1)
-#'
-#' plot(curves)
-#'
-#' # Number of images along the bottom and seabed area along the top
-#' plot(curves, x_axis = c("images", "area"))
-#' @export
-plot.su_curve <- function(x, metrics = NULL,
-                          x_axis = c("area", "individuals"),
-                          main = "Sample unit size curves", ...) {
-  check_one_stratum_result(x)
-  s <- attr(x, "settings")
-  sizes <- c("area", "individuals", "images")
-  if (!is.character(x_axis) || !length(x_axis) %in% 1:2 ||
-      !all(x_axis %in% sizes) || anyDuplicated(x_axis)) {
-    stop("`x_axis` must be one or two of \"area\", \"individuals\" and ",
-         "\"images\".", call. = FALSE)
-  }
-  # No seabed areas in the data: number of images instead
-  if (all(is.na(x$area)) && "area" %in% x_axis) {
-    x_axis <- unique(replace(x_axis, x_axis == "area", "images"))
-  }
-  if (is.null(metrics)) metrics <- unique(x$metric)
-  missing <- setdiff(metrics, x$metric)
-  if (length(missing) > 0) {
-    stop("Metrics not in the curves: ", paste(missing, collapse = ", "),
-         call. = FALSE)
-  }
-
-  panels <- lapply(metrics, function(name) {
-    df <- as.data.frame(unclass(x[x$metric == name, ]))
-    list(label = metric_label(name), size = df[sizes], median = df$median,
-         lower = df$lower, upper = df$upper)
-  })
-
-  key <- list(legend = c("median", paste0("middle ", 100 * s$band,
-                                           "% of ", s$times, " random orders")),
-              col = c(curve_line_colour, NA), lwd = c(2, NA),
-              fill = c(NA, curve_band_colour), border = NA)
-  line_args <- list(...)
-  draw_panel <- function(p, bottom, top) {
-    draw_su_curve_panel(p, x_axis, line_args, bottom, top)
-  }
-
-  plot_figure(panels, draw_panel, main = main,
-              key = key,
-              top_axis = length(x_axis) == 2)
-  invisible(x)
-}
-
-curve_line_colour <- "#08306B"
-curve_band_colour <- grDevices::adjustcolor("#2C7FB8", alpha.f = 0.25)
-
-draw_su_curve_panel <- function(p, x_axis, line_args, bottom, top) {
-  xv <- p$size[[x_axis[1]]]
-  band_y <- c(p$lower, p$upper)
-  ylim <- range(band_y[is.finite(band_y)], p$median[is.finite(p$median)])
-
-  graphics::plot.new()
-  graphics::plot.window(xlim = range(0, xv), ylim = ylim)
-  panel_background(h = pretty(ylim, 3))
-
-  ok <- is.finite(p$lower) & is.finite(p$upper)
-  graphics::polygon(c(xv[ok], rev(xv[ok])), c(p$lower[ok], rev(p$upper[ok])),
-                    col = curve_band_colour, border = NA)
-  do.call(graphics::lines, c(list(xv, p$median, col = curve_line_colour,
-                                  lwd = 2),
-                             line_args))
-  graphics::axis(2, at = pretty(ylim, 3), las = 1)
-  graphics::box(col = "grey60")
-  graphics::title(ylab = p$label, line = 3)
-  draw_size_axes(p$size, x_axis, bottom, top)
-}
-
-# The size axes below and above a curve panel. They are drawn into the
-# strips around the panels, so need xpd = NA. The top axis is placed using
-# the median curves.
-draw_size_axes <- function(size, x_axis, bottom, top) {
-  old <- graphics::par(xpd = NA)
-  on.exit(graphics::par(old))
-  if (bottom) {
-    graphics::axis(1)
-    graphics::mtext(size_label(x_axis[1]), side = 1, line = 2.2,
-                    cex = graphics::par("cex"))
-  }
-  if (top) {
-    top_size <- size[[x_axis[2]]]
-    ticks <- pretty(range(top_size))
-    at <- suppressWarnings(stats::approx(top_size, size[[x_axis[1]]],
-                                         xout = ticks, ties = mean)$y)
-    keep <- !is.na(at)
-    graphics::axis(3, at = at[keep], labels = ticks[keep])
-    graphics::mtext(size_label(x_axis[2]), side = 3, line = 2.2,
-                    cex = graphics::par("cex"))
-  }
-}
-
-size_label <- function(size) {
-  switch(size,
-    area = "Seabed area (m\u00b2)",
-    individuals = "Individuals",
-    images = "Images"
-  )
-}
-
-metric_label <- function(name) {
-  labels <- c(richness = "Richness", abundance = "Individuals",
-              density = "Density (/m\u00b2)", shannon = "Shannon H'",
-              simpson = "Simpson 1 - D", invsimpson = "Inverse Simpson 1/D",
-              pielou = "Pielou J'", simpson_unb = "Unbiased Simpson",
-              fisher = "Fisher's alpha")
-  if (name %in% names(labels)) return(labels[[name]])
-  scaled <- parse_scaled_metric(name)
-  if (!is.na(scaled$index)) {
-    return(paste0(if (scaled$index == "renyi") "Renyi" else "Tsallis",
-                  " (q = ", scaled$scale, ")"))
-  }
-  name
 }

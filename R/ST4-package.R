@@ -6,7 +6,7 @@
 #'   row per piece.
 #' * **Sample unit (SU)**: the replicate a metric is measured on and that the
 #'   survey is designed around (n in Equation 1 of Durden et al. 2016, see
-#'   [sample_size()]). There are two kinds:
+#'   [sample_size_data()]). There are two kinds:
 #'   * **Single-image SU**: one image, a row of the data from [st4_data()]
 #'     and [get_stratum()].
 #'   * **Composite SU**: several images chosen at random from one stratum and
@@ -22,7 +22,7 @@
 #'   freedom in Equation 1.
 #'
 #' In one analysis each image is either its own SU or part of one composite
-#' SU, never both. Both kinds are ST4 data frames, so [su_metrics()],
+#' SU, never both. Both kinds are ST4 data frames, so [su_curve()],
 #' [metric_cv()] and [sample_size_data()] work on either. The number of
 #' images needed for a survey is the number of SUs times the images per SU.
 #'

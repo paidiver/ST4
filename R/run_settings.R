@@ -3,8 +3,7 @@
 #' Gets every setting behind a result in one place, like [stats::getCall()]
 #' does for a model. Works on the data from [st4_data()],
 #' [get_stratum()] and [build_sample_units()], and on the results of
-#' [su_metrics()], [metric_cv()], [sample_size_table()], [sample_size_data()]
-#' and [su_curve()].
+#' [metric_cv()], [sample_size_data()] and [su_curve()].
 #'
 #' Results made from data also carry the settings of that data. For example
 #' `run_settings(sample_size_data(sus, ...))` shows the stratum, sample unit
@@ -47,22 +46,8 @@ run_settings.st4_data <- function(x, ...) {
 }
 
 #' @export
-run_settings.su_metrics <- function(x, ...) {
-  new_settings(c(attr(x, "data_settings"), list(metrics = names(x)[-1])))
-}
-
-#' @export
 run_settings.metric_cv <- function(x, ...) {
   new_settings(c(attr(x, "data_settings"), list(metrics = x$metric)))
-}
-
-#' @export
-run_settings.sample_size_table <- function(x, ...) {
-  s <- attr(x, "settings")
-  new_settings(c(
-    list(cv = as.numeric(rownames(x)), delta = as.numeric(colnames(x))),
-    sample_size_settings(s, from_data = FALSE)
-  ))
 }
 
 #' @export
@@ -93,7 +78,7 @@ print.st4_settings <- function(x, ...) {
     v <- if (is.character(v)) v else format(v, trim = TRUE)
     paste(v, collapse = ", ")
   }, character(1))
-  # Units and plain words for a few values; the stored values stay numbers
+  # Display only: add units, "no limit"
   if (!is.null(x$su_size)) {
     values[["su_size"]] <- paste(values[["su_size"]], su_size_unit(x$su_type))
   }
@@ -104,8 +89,7 @@ print.st4_settings <- function(x, ...) {
   invisible(x)
 }
 
-# Settings of ST4 data, for run_settings() and for results made
-# from it. NULL entries are dropped by new_settings().
+# Settings of the data, carried into results. NULLs dropped later.
 data_settings <- function(x) {
   s <- st4_settings(x)
   out <- list(
@@ -156,7 +140,6 @@ settings_labels <- c(
   images_dropped = "Images left over",
   seed = "Seed (SUs)",
   metrics = "Metrics",
-  cv = "CVs (%)",
   delta = "Delta (%)",
   alpha = "Alpha",
   power = "Power",

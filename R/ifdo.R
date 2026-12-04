@@ -1,8 +1,6 @@
-# Reading the iFDO image metadata template and the BODC annotation and label
-# templates, for st4_data(). Each template sheet has header rows, each with a
-# row label in the first column ("iFDO Field", "Attribute name", ...), then
-# the data rows with that first column empty. The first row holds the column
-# names.
+# Readers for the iFDO image and BODC annotation/label xlsx templates.
+# Sheet layout: column names in row 1, header rows labelled in column 1
+# ("iFDO Field", ...), then data rows with column 1 empty.
 
 # Columns read as text, never as numbers: ids such as 20180525072343
 ifdo_text_columns <- c("image-filename", "image-uuid", "image-UUID",
@@ -30,8 +28,7 @@ is_annotations <- function(x) {
     all(c("image-filename", "annotation-label-name") %in% clean_names(names(x)))
 }
 
-# Names without leading or trailing spaces, including non-breaking spaces,
-# which the templates often have
+# Trim spaces, including the non-breaking ones the templates have
 clean_names <- function(x) {
   gsub("^[\\s\\x{00A0}]+|[\\s\\x{00A0}]+$", "", x, perl = TRUE)
 }
@@ -100,9 +97,8 @@ read_labels <- function(labels) {
   unique(labels[!is.na(labels)])
 }
 
-# Counts per image and label from annotations, one row per individual.
-# Returns a data frame: the image id column, then one column per label, with
-# a row for every image in `image_ids` (0 for images with no annotations).
+# Annotations (one row per individual) to counts: one row per image in
+# `image_ids`, one column per label.
 annotations_to_counts <- function(ann, image_ids, labels = NULL,
                                   creator = NULL, id = "image-filename") {
   for (col in c("image-filename", "annotation-label-name")) {
@@ -136,8 +132,7 @@ annotations_to_counts <- function(ann, image_ids, labels = NULL,
   }
 
   images <- as.character(ann[["image-filename"]])
-  # Annotated images missing from the metadata have no area or strata, so
-  # their annotations are left out
+  # Images not in the metadata have no area or strata: dropped
   not_in_meta <- setdiff(images, image_ids)
   if (length(not_in_meta) > 0) {
     drop <- images %in% not_in_meta
