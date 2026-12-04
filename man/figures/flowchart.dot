@@ -1,0 +1,60 @@
+// Proposed ST4 user flow: load, define, then plot and adjust in a loop.
+// Render: dot -Tsvg man/figures/flowchart.dot -o man/figures/flowchart.svg
+digraph ST4_proposed {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.4, ranksep=0.5,
+         label="ST4: proposed user flow",
+         labelloc=t, fontsize=16, compound=true];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled",
+         fillcolor="#DCEAF7", color="#2C7FB8", width=3.2];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555", arrowsize=0.7];
+
+  input [shape=note, style=filled, fillcolor="#EEEEEE", color="#777777",
+         label="Counts + metadata\nor single table + taxon columns\nCSV, table, data frame or tibble"];
+  ifdo  [shape=note, style=filled, fillcolor="#EEEEEE", color="#777777",
+         label="iFDO / ST2-ST3 xlsx\nimage metadata, annotations, labels"];
+
+  load   [label="1. Load\nST4 data frame, one row per image"];
+  define [label="2. Define strata\nstrata column"];
+  plot   [penwidth=2, label="3. Plot (ggplot2)\nno SU size: SU size curves + warning\nSU size set: metrics, CVs, SUs needed\none or more strata and metrics"];
+
+  // How several strata and metrics are laid out
+  node [shape=box, style="rounded,filled", fillcolor="#F2F2F2", color="#999999", width=2.4];
+  overlay  [label="Overlay\npanel per metric,\ncolour per stratum"];
+  matrix   [label="Matrix\nrows: strata\ncolumns: metrics"];
+  separate [label="Separate\nfigure per stratum"];
+  node [width=3.2, fillcolor="#DCEAF7", color="#2C7FB8"];
+  adjust [penwidth=2, label="4. Adjust\nstrata, metrics, layout,\ndelta, power, SU size", fillcolor="#FFF2CC", color="#B8860B"];
+  plan   [label="Survey plan table\nCV, SUs, images, m² per stratum\n+ settings",
+          style=filled, fillcolor="#E2F0D9", color="#548235"];
+
+  input -> load -> define;
+  ifdo -> load;
+
+  // The plot and adjust loop: the core of the package
+  subgraph cluster_loop {
+    label="Plot and adjust loop"; style="rounded,bold";
+    color="#2C7FB8"; fontsize=13; margin=18; labelloc=b;
+    { rank=same; plot; adjust; }
+    plot -> adjust [constraint=false];
+    adjust -> plot [constraint=false];
+  }
+  define -> plot [lhead=cluster_loop];
+  define -> adjust [style=invis];
+  adjust -> plan [ltail=cluster_loop];
+
+  subgraph cluster_layout {
+    label="Layouts"; style=dashed; color="#999999";
+    fontsize=11;
+    overlay; matrix; separate;
+  }
+  plot -> overlay  [style=dashed, arrowhead=none];
+  plot -> matrix   [style=dashed, arrowhead=none];
+  plot -> separate [style=dashed, arrowhead=none];
+
+  // Separate tool, before annotation
+  subgraph cluster_obs {
+    label="Before annotation"; style=dashed; color="#999999";
+    fontsize=11;
+    assign [label="assign_observers()\nimages per observer", width=2.6];
+  }
+}
